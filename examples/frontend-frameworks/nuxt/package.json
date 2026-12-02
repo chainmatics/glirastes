@@ -10,12 +10,15 @@
   "dependencies": {
     "react": "19.2.5",
     "react-dom": "19.2.5",
-    "@ai-sdk/react": "3.0.163",
-    "ai": "6.0.161",
+    "@ai-sdk/react": "3.0.344",
+    "ai": "6.0.341",
     "zod": "4.6.7",
     "nuxt": "4.7.1"
   },
   "devDependencies": {
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "tar": "8.0.5"
   }
 }
