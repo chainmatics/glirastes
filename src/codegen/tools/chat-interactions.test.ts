@@ -3,7 +3,7 @@ import { mergeChatInteractions, parseChatInteractionOverrides } from '../../cont
 import { AppSetupArtifactSchema } from '../../contracts/index.js';
 import { createJsonSchemaLike } from '../../runtime/json-schema.js';
 import { canonicalJson } from './canonical.js';
-import { CHAT_INTERNAL_ACTION, deriveChatInteractions, humanizeIdentifier } from './chat-interactions.js';
+import { CHAT_INTERNAL_ACTION, chatFormFields, deriveChatInteractions, humanizeIdentifier, missingFieldLabels } from './chat-interactions.js';
 import type { JsonSchemaLike, ToolContract, ToolContractsEntry, ToolTitle } from './types.js';
 
 const digest = (character: string) => `sha256:${character.repeat(43)}`;
@@ -430,6 +430,46 @@ describe('deriveChatInteractions', () => {
     const observed = deriveChatInteractions({ artifact, contracts });
     expect(observed.commands.some((entry) => entry.id === 'filter.teamsMembersItem')).toBe(true);
     expect(JSON.stringify(deriveChatInteractions({ artifact, contracts: fromFile }))).toBe(JSON.stringify(observed));
+  });
+
+  it('labels fields and options from tool-semantics.json fields, with the derived text as fallback', () => {
+    const { artifact, contracts } = catalog(USERS);
+    const plain = deriveChatInteractions({ artifact, contracts }).entities[0]!.actions![0]!;
+    expect(plain.args).toEqual([{ name: 'role', label: 'Role', required: true, options: ['admin', 'member'] }]);
+
+    const updateRole = contracts.find((entry) => entry.definitionId === 'users.updateRole')!;
+    updateRole.fieldLabels = {
+      role: {
+        label: { de: 'Rolle', en: 'Role' },
+        options: { admin: { de: 'Administrator', en: 'Admin' }, member: { de: 'Mitarbeiter' }, ghost: { de: 'Geist' } },
+      },
+      unknown: { label: { de: 'Unbekannt' } },
+    };
+    const action = deriveChatInteractions({ artifact, contracts }).entities[0]!.actions![0]!;
+    expect(action.args).toEqual([{
+      name: 'role',
+      label: { de: 'Rolle', en: 'Role' },
+      required: true,
+      options: ['admin', 'member'],
+      optionLabels: { admin: { de: 'Administrator', en: 'Admin' }, member: { de: 'Mitarbeiter', en: 'Member' } },
+    }]);
+
+    updateRole.fieldLabels = { role: { label: { de: 'Rolle' } } };
+    expect(deriveChatInteractions({ artifact, contracts }).entities[0]!.actions![0]!.args)
+      .toEqual([{ name: 'role', label: { de: 'Rolle', en: 'Role' }, required: true, options: ['admin', 'member'] }]);
+  });
+
+  it('lists the form fields per tool and the ones still without texts', () => {
+    const { artifact, contracts } = catalog(USERS);
+    const fields = chatFormFields(deriveChatInteractions({ artifact, contracts }));
+    expect(fields.get('users.updateRole')).toEqual([{ name: 'role', options: ['admin', 'member'] }]);
+    expect(fields.has('users.delete')).toBe(false);
+    const role = fields.get('users.updateRole')!;
+    expect(missingFieldLabels(role, undefined, ['de', 'en'])).toEqual(['role']);
+    expect(missingFieldLabels(role, { role: { label: { de: 'Rolle', en: 'Role' } } }, ['de', 'en'])).toEqual(['role']);
+    expect(missingFieldLabels(role, {
+      role: { label: { de: 'Rolle', en: 'Role' }, options: { admin: { de: 'Admin', en: 'Admin' }, member: { de: 'Mitglied', en: 'Member' } } },
+    }, ['de', 'en'])).toEqual([]);
   });
 
   it('humanizes identifiers for default labels', () => {

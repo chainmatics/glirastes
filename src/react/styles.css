@@ -1206,6 +1206,13 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+[data-component="command-arguments"]:where(:not([data-unstyled], [data-unstyled] *)) [data-element="target"] {
+  display: inline-block;
+  padding: 0 0.375rem;
+  background: var(--cm-primary-tint);
+  border-radius: var(--cm-radius-sm);
+  color: var(--cm-primary);
+}
 [data-component="command-arguments"]:where(:not([data-unstyled], [data-unstyled] *)) [data-element="error"] {
   flex: 1 1 100%;
   margin: 0;

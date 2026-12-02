@@ -5,6 +5,7 @@ import {
 } from '../../contracts/chat-command.js';
 import {
   CHAT_ENTITY_ALIAS_PATTERN,
+  chatOptionLabel,
   chatText,
   isChatArgumentPath,
   type ChatEntityAliases,
@@ -574,6 +575,11 @@ export function createChatInteractionRegistryWith(
     },
   };
 
+  /** A closed-set value as the user picked it (its display text); the arguments keep the value. */
+  const shownValue = (arg: ChatInteractionArg, value: string): string => (
+    arg.options?.includes(value) ? chatOptionLabel(arg, value, locale) : value
+  );
+
   const complete = (
     pending: PendingChatCommand,
     values: Readonly<Record<string, string>>,
@@ -598,7 +604,7 @@ export function createChatInteractionRegistryWith(
       // Mention markup turned off by the app: the plain line, exactly as before markers.
       const plainShown = pending.args
         .filter((arg) => merged[arg.name])
-        .map((arg) => (arg.entity ? `@${valueLabels[arg.name] || merged[arg.name]}` : merged[arg.name]!));
+        .map((arg) => (arg.entity ? `@${valueLabels[arg.name] || merged[arg.name]}` : shownValue(arg, merged[arg.name]!)));
       const plainEntities = Object.entries(valueLabels)
         .filter(([name]) => !pending.args.some((arg) => arg.name === name))
         .map(([, label]) => `@${label}`);
@@ -621,7 +627,7 @@ export function createChatInteractionRegistryWith(
     };
     const shown = pending.args
       .filter((arg) => merged[arg.name])
-      .map((arg): LabelPiece => (arg.entity ? entityPiece(arg.name, arg.entity, valueLabels[arg.name]) : { plain: merged[arg.name]! }));
+      .map((arg): LabelPiece => (arg.entity ? entityPiece(arg.name, arg.entity, valueLabels[arg.name]) : { plain: shownValue(arg, merged[arg.name]!) }));
     const entityLabels = Object.entries(valueLabels)
       .filter(([name]) => !pending.args.some((arg) => arg.name === name))
       .map(([name, label]): LabelPiece => {

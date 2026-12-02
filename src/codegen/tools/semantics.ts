@@ -4,6 +4,7 @@ import { LANGUAGE_TAG_PATTERN, MAX_TEXT_LANGUAGES, primaryLanguage } from '../..
 import { createJsonSchemaLike } from '../../runtime/json-schema.js';
 import { AGENT_MODEL_PATTERN, agenticContentProblem, lockDigest } from './agentic.js';
 import { compareCodeUnits } from './canonical.js';
+import { ToolFieldLabelsSchema } from './files.js';
 import { toolFinding } from './findings.js';
 import type { JsonSchemaLike, ToolFinding, ToolTitle } from './types.js';
 
@@ -27,6 +28,7 @@ export const SEMANTICS_FIELDS = [
   'examples',
   'exampleCalls',
   'approvalHint',
+  'fields',
 ] as const;
 export type SemanticsField = typeof SEMANTICS_FIELDS[number];
 
@@ -91,6 +93,8 @@ export const SemanticsEntrySchema = z.object({
     input: z.record(z.string(), z.unknown()),
   }).strict()).max(SEMANTICS_LIMITS.exampleCalls).optional(),
   approvalHint: text(SEMANTICS_LIMITS.approvalHint).optional(),
+  /** Field and option texts for the chat's argument form, by argument name (see ToolFieldLabelsSchema). */
+  fields: ToolFieldLabelsSchema.optional(),
   origin: z.partialRecord(z.enum(SEMANTICS_FIELDS), z.enum(['human', 'code', 'agent'])).optional(),
   locked: z.partialRecord(z.enum(SEMANTICS_FIELDS), digest).optional(),
   agent: z.object({
@@ -154,6 +158,7 @@ function proseOf(entry: ToolSemanticsEntry): unknown {
     approvalHint: entry.approvalHint,
     presentation: entry.presentation,
     sentences: entry.exampleCalls?.map((call) => call.sentence),
+    fields: entry.fields,
   };
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ChatInteractionsError,
+  chatOptionLabel,
   chatText,
   isChatArgumentPath,
   mergeChatInteractions,
@@ -107,6 +108,39 @@ describe('chat interaction data', () => {
       expect.stringContaining('duplicate dup'),
       expect.stringContaining('$.commands[5].onRun: unknown field'),
     ]));
+  });
+
+  it('carries display texts for closed-set values and keeps payloads without them valid', () => {
+    const role = {
+      name: 'role', label: { de: 'Rolle', en: 'Role' }, required: true, options: ['mitarbeiter', 'admin'],
+      optionLabels: { mitarbeiter: { de: 'Mitarbeiter', en: 'Member' }, admin: 'Admin' },
+    };
+    const command = (arg: unknown) => ({ schemaVersion: 1, entities: [], commands: [{ id: 'users.role', label: 'Role', args: [arg], run: { kind: 'tool', tool: 'users.role' } }] });
+    expect(parseChatInteractions(command(role)).commands[0]!.args).toEqual([role]);
+    const { optionLabels: _labels, ...older } = role;
+    expect(parseChatInteractions(command(older)).commands[0]!.args).toEqual([older]);
+    expect(issuesOf(() => parseChatInteractions(command({ ...role, optionLabels: { ghost: 'Ghost' } }))))
+      .toEqual(['$.commands[0].args[0].optionLabels.ghost: not one of the options']);
+    expect(issuesOf(() => parseChatInteractions(command({ name: 'note', label: 'Note', optionLabels: { a: 'A' } }))))
+      .toEqual(['$.commands[0].args[0].optionLabels: needs options']);
+    expect(issuesOf(() => parseChatInteractions(command({ ...role, optionLabels: { admin: '' } }))))
+      .toEqual([expect.stringContaining('$.commands[0].args[0].optionLabels.admin')]);
+    expect(issuesOf(() => parseChatInteractions(command({ ...role, optionLabels: ['Admin'] }))))
+      .toEqual(['$.commands[0].args[0].optionLabels: an object of texts by option value']);
+  });
+
+  it('shows a value by its text, else an identifier as words, else as written', () => {
+    const arg = { optionLabels: { mitarbeiter: { de: 'Mitarbeiter', en: 'Member' } } };
+    expect(chatOptionLabel(arg, 'mitarbeiter', 'de')).toBe('Mitarbeiter');
+    expect(chatOptionLabel(arg, 'mitarbeiter', 'en')).toBe('Member');
+    expect(chatOptionLabel({}, 'in_bearbeitung')).toBe('In bearbeitung');
+    expect(chatOptionLabel({}, 'teamleiter')).toBe('Teamleiter');
+    expect(chatOptionLabel({}, 'inProgress')).toBe('In progress');
+    expect(chatOptionLabel({}, 'high-priority')).toBe('High priority');
+    expect(chatOptionLabel({}, 'de-DE')).toBe('de-DE');
+    expect(chatOptionLabel({}, 'GET')).toBe('GET');
+    expect(chatOptionLabel({}, 'Already Nice')).toBe('Already Nice');
+    expect(chatOptionLabel(arg, 'toString')).toBe('To string');
   });
 
   it('refuses more commands than the limit', () => {

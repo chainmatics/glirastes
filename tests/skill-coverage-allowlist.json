@@ -586,6 +586,7 @@
   "canonicalPromptBundleJson": "Platform wire contract (schema or type) read by the SDK's own sync and runtime; integrators never build it.",
   "canonicalRuntimeJson": "Managed-mode sync client internals; glirastes connect and sync drive them.",
   "capabilityReportFrom": "Managed-mode sync client internals; glirastes connect and sync drive them.",
+  "chatOptionLabel": "Chat interactions wire type or parser; createChatInteractionsHandler, defineChatEntity and defineChatCommand cover it.",
   "chatText": "Chat interactions wire type or parser; createChatInteractionsHandler, defineChatEntity and defineChatCommand cover it.",
   "clampAssistantWidth": "Prop, part or helper type of the React chat; the skill teaches the component or hook it belongs to.",
   "classifyToolSemanticChange": "Platform wire contract (schema or type) read by the SDK's own sync and runtime; integrators never build it.",

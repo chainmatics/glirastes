@@ -1587,6 +1587,8 @@ export interface ChatLocale {
   commandArgumentsInvalid: string;
   commandArgumentsIncomplete: string; // supports `{fields}`: required values still missing, or a person typed but not picked
   commandArgumentsAnyOption: string;
+  /** First entry of a required closed set while nothing is chosen. Default `Choose…`. */
+  commandArgumentsChooseOption?: string;
   commandArgumentsNoMatches: string;
 
   // Pills and entity chips

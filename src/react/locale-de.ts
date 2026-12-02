@@ -156,6 +156,7 @@ export const deChatLocale: ChatLocale = {
   commandArgumentsInvalid: 'Diese Werte sind zu lang.',
   commandArgumentsIncomplete: 'Bitte ergänzen: {fields}',
   commandArgumentsAnyOption: 'Beliebig',
+  commandArgumentsChooseOption: 'Bitte wählen…',
   commandArgumentsNoMatches: 'Keine Treffer',
   attachButtonLabel: 'Dateien anhängen',
   plusMenuButtonLabel: 'Mehr Aktionen',

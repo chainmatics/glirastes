@@ -54,7 +54,7 @@ import {
   type ToolSourceConfig,
   type ToolsConfig,
 } from './config.js';
-import { analyzeChatInteractions } from './chat-interactions.js';
+import { analyzeChatInteractions, chatFormFields, missingFieldLabels, type ChatFormField } from './chat-interactions.js';
 import { renderGeneratedModule } from './emit-module.js';
 import { ToolContractsFileSchema, ToolTombstonesFileSchema, toToolContractsEntry } from './files.js';
 import { sortFindings, toolFinding, TRANSIENT_FINDING_CODES } from './findings.js';
@@ -131,7 +131,14 @@ export interface ToolsPipelineTool {
   description: string;
   descriptionOrigin: DescriptionOrigin;
   schemaQuality: SchemaQuality;
-  semantics: SemanticsFacts & { stale: boolean; rejected: boolean };
+  semantics: SemanticsFacts & {
+    stale: boolean;
+    rejected: boolean;
+    /** Chat form fields without a label or option text in a required language (tool-semantics.json `fields`). */
+    missingFieldLabels?: string[];
+  };
+  /** Fields the chat's argument form shows for this tool. */
+  chatFields?: ChatFormField[];
   findings: ToolFinding[];
 }
 
@@ -800,6 +807,7 @@ async function generate(
         : {}),
       ...(title ? { title } : {}),
       ...(prose.labels ? { labels: prose.labels } : {}),
+      ...(semantics.entry?.fields && Object.keys(semantics.entry.fields).length > 0 ? { fieldLabels: semantics.entry.fields } : {}),
       ...(tool.maxResultChars !== undefined ? { maxResultChars: tool.maxResultChars } : {}),
       ...(tool.outputAllowedFields ? { outputAllowedFields: tool.outputAllowedFields } : {}),
       ...(tool.outputDeniedFields ? { outputDeniedFields: tool.outputDeniedFields } : {}),
@@ -940,11 +948,21 @@ async function generate(
   });
   assertAppSetupSemanticParity(built.artifact, inventory.executions.map((execution) => execution.definitionId));
   // tools.json `mentions`: about the configuration, never about one tool, so the artifact's warnings stay as they are.
-  const mentionFindings = analyzeChatInteractions({
+  const chat = analyzeChatInteractions({
     artifact: built.artifact,
     contracts: contractEntries,
     ...(config.mentions ? { mentions: config.mentions } : {}),
-  }).findings;
+  });
+  const mentionFindings = chat.findings;
+  const formFields = chatFormFields(chat.data);
+  const contractByKey = new Map(contractEntries.map((entry) => [entry.stableKey, entry] as const));
+  for (const view of toolViews) {
+    const fields = formFields.get(view.definitionId);
+    if (!fields) continue;
+    view.chatFields = fields;
+    const missing = missingFieldLabels(fields, contractByKey.get(view.stableKey)?.fieldLabels, languages);
+    if (missing.length > 0) view.semantics.missingFieldLabels = missing;
+  }
   findings.push(...mentionFindings);
   const inventoryRaw = renderInventory(generation.state);
   const derived = renderDerivedOutputs({

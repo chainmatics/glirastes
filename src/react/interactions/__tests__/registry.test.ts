@@ -230,7 +230,7 @@ describe('createChatInteractionRegistry', () => {
     const request = (plan as { request: Parameters<typeof registry.completeCommand>[0] }).request;
     expect(parseChatCommandMessage((registry.completeCommand(request, { status: '' }) as { text: string }).text)?.invocation.args).toEqual({});
     expect(parseChatCommandMessage((registry.completeCommand(request, { status: 'done' }) as { text: string }).text)).toEqual({
-      invocation: { commandId: 'filter.tasks', tool: 'ui.filter.tasks', args: { status: 'done' } }, label: '{{mention:command:filter.tasks:Filter Tasks}} done',
+      invocation: { commandId: 'filter.tasks', tool: 'ui.filter.tasks', args: { status: 'done' } }, label: '{{mention:command:filter.tasks:Filter Tasks}} Done',
     });
     expect(registry.completeCommand(request, { status: 'x'.repeat(2_100) })).toMatchObject({ status: 'needs-args', request: { error: 'invalid' } });
   });

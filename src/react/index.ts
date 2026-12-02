@@ -430,6 +430,7 @@ export {
   type ChatCommandInvocation,
 } from '../contracts/chat-command.js';
 export {
+  chatOptionLabel,
   chatText,
   mergeChatInteractions,
   parseChatInteractionOverrides,

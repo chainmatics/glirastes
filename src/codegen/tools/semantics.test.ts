@@ -114,6 +114,38 @@ describe('tool-semantics.json entries', () => {
     ]]);
   });
 
+  it('reads field and option labels by argument name, strictly, and locks them like any field', () => {
+    const fields = {
+      role: { label: { de: 'Rolle', en: 'Role' }, options: { mitarbeiter: { de: 'Mitarbeiter', en: 'Member' } } },
+      'params.id': { label: { de: 'Benutzer' } },
+    };
+    expect(SemanticsEntrySchema.parse({ stableKey: 'PATCH /api/users/:id/role', fields }).fields).toEqual(fields);
+    const invalid = [
+      { 'not a name': { label: { de: 'x' } } },
+      { '__proto__.x': { label: { de: 'x' } } },
+      { role: { label: { de: 'x' }, hint: 'y' } },
+      { role: { label: {} } },
+      { role: { label: { de: '' } } },
+      { role: { options: { mitarbeiter: 'Mitarbeiter' } } },
+      Object.fromEntries(Array.from({ length: 51 }, (_, index) => [`f${index}`, { label: { de: 'x' } }])),
+    ];
+    for (const value of invalid) {
+      expect(SemanticsEntrySchema.safeParse({ stableKey: 'PATCH /api/users/:id/role', fields: value }).success).toBe(false);
+    }
+    const locked = SemanticsEntrySchema.parse({
+      stableKey: 'POST /api/tasks', fields, origin: { fields: 'human' }, locked: { fields: lockDigest(fields) },
+    });
+    expect(validateSemanticsEntry(locked, context).entry).toEqual(locked);
+    expect(semanticsFacts(locked, ['de', 'en']).protectedFields).toEqual(['fields']);
+    const changed = validateSemanticsEntry({ ...locked, fields: { role: { label: { de: 'Anders' } } } }, context);
+    expect(changed.findings[0]?.message).toContain('the locked field fields was changed after review');
+    const leaked = validateSemanticsEntry(agentEntry({
+      fields: { role: { label: { de: 'sk-or-v1 key' } } },
+      origin: { fields: 'agent' },
+    }), context);
+    expect(leaked.findings[0]?.message).toContain('a provider key prefix');
+  });
+
   it('names protected fields, synonyms and missing example languages', () => {
     const entry = agentEntry({ module: 'task_mutation', origin: { synonyms: 'agent', examples: 'agent', exampleCalls: 'agent' } });
     expect(semanticsFacts(entry, ['de', 'en'])).toEqual({
