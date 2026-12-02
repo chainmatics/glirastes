@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-02
+
 ### Changed
 
 - Completion list: only the active row (keyboard or pointer) renders its entity actions (`[data-element="entity-actions"]` with the `mention-action` buttons). Other rows stay one line high, and the listbox holds no unreachable options. → still enters the actions of the active row. An app that styles the actions itself now styles them for that one row.
@@ -1433,6 +1435,7 @@ No code changes — patch-level docs release.
 [0.24.1]: https://github.com/chainmatics/glirastes/compare/v0.24.0...v0.24.1
 [0.24.2]: https://github.com/chainmatics/glirastes/compare/v0.24.1...v0.24.2
 [0.32.0]: https://github.com/chainmatics/glirastes/compare/v0.31.0...v0.32.0
+[0.32.1]: https://github.com/chainmatics/glirastes/compare/v0.32.0...v0.32.1
 [0.31.0]: https://github.com/chainmatics/glirastes/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/chainmatics/glirastes/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/chainmatics/glirastes/compare/v0.29.1...v0.30.0
