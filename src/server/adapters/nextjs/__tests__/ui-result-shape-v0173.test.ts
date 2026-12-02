@@ -139,10 +139,7 @@ describe('UI tool results for a client without the outcome flag (0.17.3 compatib
     }
     const copy = readFileSync(join(here, 'ui-result-shape-v0173/client-v0173.ts'), 'utf8');
     const lines = (text: string, from: number, to: number) => text.split('\n').slice(from - 1, to).join('\n');
-    expect(copy).toContain(lines(source, 55, 133).replace(
-      'export async function dispatchToolResultUiActions',
-      'export async function dispatchToolResultUiActions',
-    ));
+    expect(copy).toContain(lines(source, 55, 133));
     expect(copy).toContain(lines(handler, 20, 23)
       .replace('function hasSuccessfulResult(', 'export function hasSuccessfulResultV0173(')
       .replace('isRecord(result.data)', 'isHandlerRecord(result.data)'));
