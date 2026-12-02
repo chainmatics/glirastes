@@ -7,6 +7,6 @@
     "build": "glirastes tools check --root .. && tsc -p ."
   },
   "dependencies": {
-    "@nestjs/platform-express": "11.1.18"
+    "@nestjs/platform-express": "11.2.12"
   }
 }
