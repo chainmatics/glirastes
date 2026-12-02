@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-02
+
 ### Added
 
 - Argument form labels: a `tool-semantics.json` entry can carry `fields`, keyed by argument name (`role`, `params.id`), with a `label` per language and per closed-set value an `options` text per language. `glirastes tools refresh` writes them to `tool-contracts.json` (`fieldLabels`) and into the derived arguments (`label`, new `optionLabels` on `ChatInteractionArg`). `glirastes tools describe --print` lists tools whose form fields lack them as `field-labels-missing` and shows `fields` in the entry to write. `chatOptionLabel(arg, value, locale)` (`glirastes/react`) returns the text the chat shows for a value.
@@ -1443,6 +1445,7 @@ No code changes — patch-level docs release.
 [0.24.1]: https://github.com/chainmatics/glirastes/compare/v0.24.0...v0.24.1
 [0.24.2]: https://github.com/chainmatics/glirastes/compare/v0.24.1...v0.24.2
 [0.32.0]: https://github.com/chainmatics/glirastes/compare/v0.31.0...v0.32.0
+[0.33.0]: https://github.com/chainmatics/glirastes/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/chainmatics/glirastes/compare/v0.32.0...v0.32.1
 [0.31.0]: https://github.com/chainmatics/glirastes/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/chainmatics/glirastes/compare/v0.30.0...v0.30.1
