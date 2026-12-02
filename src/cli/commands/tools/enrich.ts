@@ -183,7 +183,7 @@ async function currentBranch(exec: Exec, root: string, env: NodeJS.ProcessEnv): 
 
 /** Gaps that mean a tool's semantics are missing or written for another interface: every run works them. */
 const STALE_GAPS: ReadonlySet<string> = new Set([
-  'description-templated', 'synonyms-missing', 'examples-missing', 'semantics-stale', 'enrichment-stale',
+  'description-templated', 'synonyms-missing', 'examples-missing', 'field-labels-missing', 'semantics-stale', 'enrichment-stale',
 ]);
 /** Gaps a typed schema in tool-resolutions.json closes; besides stale tools only a first run works them. */
 const SCHEMA_GAPS: ReadonlySet<string> = new Set(['contract-derived', 'output-contract-opaque', 'filter-domain-open', 'enrichment-stale']);

@@ -1,6 +1,7 @@
 import {
   CHAT_ENTITY_TYPE_PATTERN,
   CHAT_INTERACTION_LIMITS,
+  chatOptionLabel,
   parseChatInteractions,
   type ChatCommandData,
   type ChatEntityActionData,
@@ -26,7 +27,7 @@ import {
   type ChatMentionsConfig,
   type MentionTool,
 } from './mention-sources.js';
-import type { JsonSchemaLike, ToolContract, ToolContractsEntry, ToolFinding, ToolTitle } from './types.js';
+import type { JsonSchemaLike, ToolContract, ToolContractsEntry, ToolFieldLabels, ToolFinding, ToolTitle } from './types.js';
 
 export { humanizeIdentifier } from './chat-labels.js';
 export type { ChatMentionsConfig } from './mention-sources.js';
@@ -51,6 +52,8 @@ interface BoundTool {
   /** Labels per language of the tool contract (tools.json `languages`). */
   labels?: ToolLabels;
   outputEntities?: ReadonlyArray<OutputEntityDeclaration>;
+  /** Field and option texts from tool-semantics.json `fields`. */
+  fieldLabels?: ToolFieldLabels;
 }
 
 /** Client actions of the chat itself; offering them inside the chat is noise. An override adds one back. */
@@ -184,21 +187,44 @@ function isStringInput(schema: JsonSchemaLike | undefined): boolean {
   return schema.type === 'string';
 }
 
+/** The reviewed texts per language that the list can show; English falls back to the derived text. */
+function reviewedText(texts: Readonly<Record<string, string>> | undefined, fallback: string): ChatText | undefined {
+  const kept = Object.entries(texts ?? {})
+    .map(([language, text]) => [language, safe(text)] as const)
+    .filter((entry): entry is readonly [string, string] => entry[1] !== undefined);
+  if (kept.length === 0) return undefined;
+  const own = Object.fromEntries(kept);
+  return own.en !== undefined || Object.keys(own).some((language) => language.toLowerCase().startsWith('en'))
+    ? own
+    : { ...own, en: fallback };
+}
+
 function argFor(
   name: string,
   schema: JsonSchemaLike | undefined,
   required: boolean,
   entityOf: (name: string) => string | undefined,
+  texts: ToolFieldLabels | undefined,
 ): ChatInteractionArg {
   const options = stringOptions(schema);
   const entity = options ? undefined : entityOf(name);
   const last = name.split('.').at(-1)!;
+  const fallback = clamp(humanizeIdentifier(last) || last);
+  const own = texts && Object.hasOwn(texts, name) ? texts[name] : undefined;
+  const optionLabels: Record<string, ChatText> = {};
+  for (const option of options ?? []) {
+    const text = own?.options && Object.hasOwn(own.options, option)
+      ? reviewedText(own.options[option], chatOptionLabel({}, option, 'en'))
+      : undefined;
+    if (text) Object.defineProperty(optionLabels, option, { value: text, enumerable: true, writable: true, configurable: true });
+  }
   return {
     name,
-    label: clamp(humanizeIdentifier(last) || last),
+    label: reviewedText(own?.label, fallback) ?? fallback,
     ...(required ? { required: true } : {}),
     ...(entity ? { entity } : {}),
     ...(options ? { options } : {}),
+    ...(Object.keys(optionLabels).length > 0 ? { optionLabels } : {}),
   };
 }
 
@@ -210,6 +236,7 @@ function argsFor(
   input: JsonSchemaLike,
   skip: ReadonlySet<string>,
   entityOf: (name: string) => string | undefined,
+  texts?: ToolFieldLabels,
 ): ChatInteractionArg[] | undefined {
   const required = requiredKeys(input);
   const result: ChatInteractionArg[] = [];
@@ -219,7 +246,7 @@ function argsFor(
       const nestedRequired = requiredKeys(schema);
       for (const [param, paramSchema] of Object.entries(properties(schema)).sort(([left], [right]) => compareCodeUnits(left, right))) {
         if (!isStringInput(paramSchema)) return undefined;
-        result.push(argFor(`params.${param}`, paramSchema, required.has('params') || nestedRequired.has(param), entityOf));
+        result.push(argFor(`params.${param}`, paramSchema, required.has('params') || nestedRequired.has(param), entityOf, texts));
       }
       continue;
     }
@@ -231,7 +258,7 @@ function argsFor(
       if (required.has(name)) return undefined;
       continue;
     }
-    result.push(argFor(name, schema, required.has(name), entityOf));
+    result.push(argFor(name, schema, required.has(name), entityOf, texts));
   }
   return result.length > CHAT_INTERACTION_LIMITS.args ? undefined : result;
 }
@@ -443,6 +470,7 @@ export function analyzeChatInteractions(input: DeriveChatInteractionsInput): {
         ...(language && noun ? { noun: { language, text: noun } } : {}),
         ...(entry.labels ? { labels: entry.labels } : {}),
         ...(entry.outputEntities ? { outputEntities: entry.outputEntities } : {}),
+        ...(entry.fieldLabels ? { fieldLabels: entry.fieldLabels } : {}),
       }];
     })
     .sort((left, right) => compareCodeUnits(left.definitionId, right.definitionId));
@@ -611,7 +639,7 @@ export function analyzeChatInteractions(input: DeriveChatInteractionsInput): {
         .exec(tool.path);
       if (!match || tool.contract.params.path.length !== 1) continue;
       const entityArg = match[1]!;
-      const args = argsFor(tool.contract.input, new Set([entityArg]), entityOf);
+      const args = argsFor(tool.contract.input, new Set([entityArg]), entityOf, tool.fieldLabels);
       if (!args) continue;
       const label = clampLabel(actionLabel({
         definitionId: tool.definitionId, method: tool.method, trailingSegment: match[2], title: tool.title,
@@ -673,7 +701,7 @@ export function analyzeChatInteractions(input: DeriveChatInteractionsInput): {
       continue;
     }
     if (action.kind === 'client-action' && CHAT_INTERNAL_ACTION.test(action.actionId)) continue;
-    const args = argsFor(tool.contract.input, new Set(), entityOf);
+    const args = argsFor(tool.contract.input, new Set(), entityOf, tool.fieldLabels);
     if (!args) continue;
     if (action.kind === 'filter') {
       const view = tool.definitionId.replace(/^ui\.filter\./, '');
@@ -716,4 +744,44 @@ export function analyzeChatInteractions(input: DeriveChatInteractionsInput): {
       .slice(0, CHAT_INTERACTION_LIMITS.commands),
   });
   return { data, findings };
+}
+
+/** A field the chat's argument form shows for a tool, with its closed set. */
+export interface ChatFormField {
+  name: string;
+  options?: string[];
+}
+
+/** The fields the argument forms show, by the tool the command or entity action runs. */
+export function chatFormFields(data: ChatInteractionsData): Map<string, ChatFormField[]> {
+  const byTool = new Map<string, ChatFormField[]>();
+  const add = (tool: string, args: ReadonlyArray<ChatInteractionArg> | undefined) => {
+    if (!args || args.length === 0) return;
+    const list = byTool.get(tool) ?? [];
+    for (const arg of args) {
+      if (list.some((field) => field.name === arg.name)) continue;
+      list.push({ name: arg.name, ...(arg.options ? { options: [...arg.options] } : {}) });
+    }
+    byTool.set(tool, list);
+  };
+  for (const entity of data.entities) for (const action of entity.actions ?? []) add(action.run.tool, action.args);
+  for (const command of data.commands) if (command.run.kind !== 'prompt') add(command.run.tool, command.args);
+  return byTool;
+}
+
+/** Fields without a label, or with an option without a text, in one of `languages` (tool-semantics.json `fields`). */
+export function missingFieldLabels(
+  fields: ReadonlyArray<ChatFormField>,
+  labels: ToolFieldLabels | undefined,
+  languages: ReadonlyArray<string>,
+): string[] {
+  const covers = (texts: Readonly<Record<string, string>> | undefined) => languages.every((language) => Object.keys(texts ?? {})
+    .some((key) => key.toLowerCase() === language.toLowerCase()));
+  return fields
+    .filter((field) => {
+      const own = labels && Object.hasOwn(labels, field.name) ? labels[field.name] : undefined;
+      if (!covers(own?.label)) return true;
+      return (field.options ?? []).some((option) => !covers(own?.options && Object.hasOwn(own.options, option) ? own.options[option] : undefined));
+    })
+    .map((field) => field.name);
 }

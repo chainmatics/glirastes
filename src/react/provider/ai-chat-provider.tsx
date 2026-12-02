@@ -217,6 +217,7 @@ export const DEFAULT_LOCALE: ChatLocale = {
   commandArgumentsInvalid: 'These values are too long.',
   commandArgumentsIncomplete: 'Please complete: {fields}',
   commandArgumentsAnyOption: 'Any',
+  commandArgumentsChooseOption: 'Choose…',
   commandArgumentsNoMatches: 'No matches',
   removeMentionLabel: 'Remove {label}',
   openEntityLabel: 'Open {label}',

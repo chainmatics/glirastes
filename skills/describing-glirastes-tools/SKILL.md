@@ -76,6 +76,12 @@ in each description which neighbour fits better for which request.
      question) in the app's locale, or per language
      (`{ "pl": { "singular": …, "plural": …, "approval": … } }`), and
      `approvalHint` for tools that ask first.
+   - `fields` when the item has the gap `field-labels-missing` (the template
+     lists them): for each field the chat's argument form shows, its `label`
+     per language, and for a closed set an `options` text per language for
+     every value, keyed by the value exactly as the schema has it
+     (`{ "role": { "label": { "de": "Rolle", "en": "Role" }, "options": { "mitarbeiter": { "de": "Mitarbeiter", "en": "Member" } } } }`).
+     Name things as the app's UI does; never change or translate the keys.
 3. Mark every field you wrote with `"origin": { "<field>": "agent" }` and keep
    `"agent": { "model": "<you>", "interfaceDigest": "<as printed>" }`.
 4. Run `glirastes tools refresh`, then `glirastes tools eval`. Each
@@ -180,7 +186,9 @@ which is not shipped in the package). The ids you patch follow the code:
 
 A tool's title becomes the default label of its command or entity action,
 and the presentation noun names its entity; without them the label is verb
-plus object from identifiers. Fix a poor label in the title first. What a
+plus object from identifiers. The form fields of a command or action take
+their labels and option texts from the tool's `fields` in
+`tool-semantics.json`, never from `chat-interactions.json`. Fix a poor label in the title first. What a
 title cannot say goes as stage-2 texts into
 `.glirastes/chat-interactions.json`, in the same languages as the synonyms:
 

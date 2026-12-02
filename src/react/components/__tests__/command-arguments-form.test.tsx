@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseChatCommandMessage } from '../../../contracts/chat-command.js';
 import { defineChatCommand, defineChatEntity } from '../../interactions/definitions.js';
+import { deChatLocale } from '../../locale-de.js';
 import { AiChatProvider } from '../../provider/ai-chat-provider.js';
 import { useChatContext, type ChatContextValue } from '../../provider/chat-context.js';
 import type { ChatTransport, MentionData } from '../../types.js';
@@ -82,8 +83,8 @@ function listed(): string[] {
 }
 
 /** Moves focus to Run like a user does, then submits through the button. */
-async function pressRun() {
-  const run = screen.getByRole('button', { name: 'Run' });
+async function pressRun(name = 'Run') {
+  const run = screen.getByRole('button', { name });
   await act(async () => { run.focus(); });
   fireEvent.click(run);
 }
@@ -118,7 +119,7 @@ describe('CommandArgumentsForm', () => {
     await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledTimes(1));
     expect(parseChatCommandMessage(chat.sendMessage.mock.calls[0]![0].text as string)).toEqual({
       invocation: { commandId: 'tasks.assign', tool: 'tasks.assign', args: { assignee: 'alice', priority: 'high', note: 'bis Freitag' } },
-      label: '{{mention:command:tasks.assign:Assign}} {{mention:person:alice:Alice Example}} high bis Freitag',
+      label: '{{mention:command:tasks.assign:Assign}} {{mention:person:alice:Alice Example}} High bis Freitag',
     });
     expect(screen.queryByRole('form')).toBeNull();
     expect(document.activeElement?.getAttribute('role')).toBe('textbox');
@@ -305,5 +306,84 @@ describe('CommandArgumentsForm', () => {
     await pressRun();
     expect((await screen.findByRole('alert')).textContent).toBe('Please complete: Cost $&');
     expect(screen.getByRole('form').getAttribute('aria-label')).toBe('Details for Budget $&');
+  });
+});
+
+describe('CommandArgumentsForm for an entity action', () => {
+  const user = defineChatEntity({
+    type: 'user',
+    label: { de: 'Benutzer', en: 'User' },
+    search: () => [{ id: 'u1', label: 'Max Müller' }],
+    actions: [{
+      id: 'user.users.updateRole',
+      label: { de: 'Benutzerrolle ändern', en: 'Change user role' },
+      entityArg: 'id',
+      args: [
+        {
+          name: 'role', label: { de: 'Rolle', en: 'Role' }, required: true, options: ['mitarbeiter', 'teamleiter', 'admin'],
+          optionLabels: { teamleiter: { de: 'Teamleitung', en: 'Team lead' }, admin: { de: 'Administrator', en: 'Administrator' } },
+        },
+        { name: 'status', label: 'Status', options: ['in_bearbeitung', 'erledigt'] },
+      ],
+      run: { kind: 'tool', tool: 'users.updateRole' },
+    }],
+  });
+
+  function German({ chat }: { chat: ChatTransport }) {
+    const interactions = useMemo(() => ({ entities: [user], locale: 'de' as const }), []);
+    return <AiChatProvider transport={chat} chatInteractions={interactions} locale={deChatLocale}><Probe /><MentionInput /></AiChatProvider>;
+  }
+
+  async function openAction() {
+    const chat = transport();
+    render(<German chat={chat} />);
+    await act(async () => { context!.runEntityAction({ type: 'user', id: 'u1', label: 'Max Müller' }, 'user.users.updateRole'); });
+    const form = await screen.findByRole('form', { name: 'Angaben für Benutzerrolle ändern' });
+    return { chat, form };
+  }
+
+  it('shows the entity the action runs on beside the title', async () => {
+    const { form } = await openAction();
+    const title = form.querySelector('[data-element="title"]')!;
+    expect(title.textContent).toBe('/Benutzerrolle ändern @Max Müller');
+    const target = title.querySelector('[data-element="target"]')!;
+    expect(target.textContent).toBe('@Max Müller');
+    expect(target.getAttribute('data-entity-type')).toBe('user');
+  });
+
+  it('asks to choose a required value, offers "Beliebig" only for an optional one, and shows option texts', async () => {
+    await openAction();
+    const role = screen.getByRole('combobox', { name: 'Rolle *' }) as HTMLSelectElement;
+    expect(role.getAttribute('data-placeholder')).toBe('true');
+    const roleOptions = [...role.options].map((option) => [option.value, option.textContent, option.disabled]);
+    expect(roleOptions).toEqual([
+      ['', 'Bitte wählen…', true],
+      ['mitarbeiter', 'Mitarbeiter', false],
+      ['teamleiter', 'Teamleitung', false],
+      ['admin', 'Administrator', false],
+    ]);
+    const status = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement;
+    expect([...status.options].map((option) => [option.value, option.textContent])).toEqual([
+      ['', 'Beliebig'],
+      ['in_bearbeitung', 'In bearbeitung'],
+      ['erledigt', 'Erledigt'],
+    ]);
+    fireEvent.change(role, { target: { value: 'teamleiter' } });
+    expect([...role.options].map((option) => option.value)).toEqual(['mitarbeiter', 'teamleiter', 'admin']);
+    expect(role.hasAttribute('data-placeholder')).toBe(false);
+  });
+
+  it('sends the raw values and shows their texts in the sent line', async () => {
+    const { chat } = await openAction();
+    await pressRun('Ausführen');
+    expect((await screen.findByRole('alert')).textContent).toBe('Bitte ergänzen: Rolle');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rolle *' }), { target: { value: 'teamleiter' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'in_bearbeitung' } });
+    await pressRun('Ausführen');
+    await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledTimes(1));
+    expect(parseChatCommandMessage(chat.sendMessage.mock.calls[0]![0].text as string)).toEqual({
+      invocation: { commandId: 'user.users.updateRole', tool: 'users.updateRole', args: { id: 'u1', role: 'teamleiter', status: 'in_bearbeitung' } },
+      label: '{{mention:command:user.users.updateRole:Benutzerrolle ändern}} {{mention:user:u1:Max Müller}} Teamleitung In bearbeitung',
+    });
   });
 });

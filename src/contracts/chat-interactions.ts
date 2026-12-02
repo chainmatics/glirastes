@@ -27,6 +27,8 @@ export interface ChatInteractionArg {
   readonly entity?: string;
   /** Closed set of values. */
   readonly options?: ReadonlyArray<string>;
+  /** Display text per value of `options`; the value itself is what the command receives. */
+  readonly optionLabels?: Readonly<Record<string, ChatText>>;
 }
 
 /** Runs a catalog tool directly, without a model call. `ui` marks a generated UI tool. */
@@ -181,6 +183,21 @@ export function chatText(text: ChatText | undefined, locale: ChatLocaleCode = 'e
   return resolveLocalizedText(present, locale) ?? '';
 }
 
+const OPTION_IDENTIFIER = /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+|[A-Z][a-z0-9]+)*$/;
+
+/**
+ * What the form and the sent message show for a value of `arg.options`: its
+ * `optionLabels` text, else an identifier spelled as words (`in_bearbeitung`
+ * → `In bearbeitung`); any other value as written.
+ */
+export function chatOptionLabel(arg: Pick<ChatInteractionArg, 'optionLabels'>, value: string, locale: ChatLocaleCode = 'en'): string {
+  const own = arg.optionLabels && Object.hasOwn(arg.optionLabels, value) ? chatText(arg.optionLabels[value], locale) : '';
+  if (own) return own;
+  if (!OPTION_IDENTIFIER.test(value)) return value;
+  const words = value.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[\s_-]+/).map((word) => word.toLowerCase()).join(' ');
+  return words[0]!.toUpperCase() + words.slice(1);
+}
+
 type Issues = string[];
 
 function fail(issues: Issues, path: string, message: string): undefined {
@@ -272,9 +289,32 @@ function fixedArgs(value: unknown, path: string, issues: Issues): Record<string,
   return value as Record<string, unknown>;
 }
 
+/** Texts keyed by a value of `options`; a key outside them is an issue, not silently kept. */
+function optionTexts(
+  value: unknown,
+  options: ReadonlyArray<string> | undefined,
+  path: string,
+  issues: Issues,
+): Record<string, ChatText> | undefined {
+  if (!isRecord(value)) return fail(issues, path, 'an object of texts by option value');
+  if (!options) return fail(issues, path, 'needs options');
+  const keys = Object.keys(value);
+  if (keys.length > CHAT_INTERACTION_LIMITS.options) return fail(issues, path, `at most ${CHAT_INTERACTION_LIMITS.options} entries`);
+  const result: Record<string, ChatText> = {};
+  for (const key of keys) {
+    if (!options.includes(key)) {
+      issues.push(`${path}.${key.length <= 100 && /^[\w.-]+$/.test(key) ? key : '<key>'}: not one of the options`);
+      continue;
+    }
+    const entry = text(value[key], CHAT_INTERACTION_LIMITS.labelLength, `${path}.${key}`, issues);
+    if (entry !== undefined) Object.defineProperty(result, key, { value: entry, enumerable: true, writable: true, configurable: true });
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 function arg(value: unknown, path: string, issues: Issues): ChatInteractionArg | undefined {
   if (!isRecord(value)) return fail(issues, path, 'an object');
-  checkKeys(value, ['name', 'label', 'required', 'entity', 'options'], path, issues);
+  checkKeys(value, ['name', 'label', 'required', 'entity', 'options', 'optionLabels'], path, issues);
   if (!isChatArgumentPath(value.name)) return fail(issues, `${path}.name`, 'a dotted argument path');
   const label = text(value.label, CHAT_INTERACTION_LIMITS.labelLength, `${path}.label`, issues);
   if (value.required !== undefined && typeof value.required !== 'boolean') fail(issues, `${path}.required`, 'a boolean');
@@ -283,6 +323,9 @@ function arg(value: unknown, path: string, issues: Issues): ChatInteractionArg |
     ? undefined
     : list(value.options, CHAT_INTERACTION_LIMITS.options, `${path}.options`, issues,
       (entry, entryPath) => boundedString(entry, 100, entryPath, issues));
+  const optionLabels = value.optionLabels === undefined
+    ? undefined
+    : optionTexts(value.optionLabels, options, `${path}.optionLabels`, issues);
   if (label === undefined) return undefined;
   return {
     name: value.name,
@@ -290,6 +333,7 @@ function arg(value: unknown, path: string, issues: Issues): ChatInteractionArg |
     ...(value.required === true ? { required: true } : {}),
     ...(entity ? { entity } : {}),
     ...(options ? { options } : {}),
+    ...(optionLabels ? { optionLabels } : {}),
   };
 }
 

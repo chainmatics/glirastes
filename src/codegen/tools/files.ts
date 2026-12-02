@@ -23,6 +23,7 @@ import {
 } from '../../server/core/output-fields.js';
 import { ToolRiskClassSchema } from '../../contracts/index.js';
 import { TOOL_POLICY_RULES_VERSION } from '../../contracts/tool-policy.js';
+import { CHAT_INTERACTION_LIMITS, isChatArgumentPath } from '../../contracts/chat-interactions.js';
 import { LANGUAGE_TAG_PATTERN, MAX_TEXT_LANGUAGES } from '../../contracts/localized-text.js';
 import { ExecutionGenerationStateSchema } from '../inventory-generation.js';
 import type { ToolContract, ToolContractsEntry } from './types.js';
@@ -180,6 +181,34 @@ const ToolLabelsSchema = z.record(z.string().regex(LANGUAGE_TAG_PATTERN).max(35)
   message: `One to ${MAX_TEXT_LANGUAGES} languages`,
 });
 
+export const FIELD_LABEL_LIMITS = {
+  fields: 50,
+  text: CHAT_INTERACTION_LIMITS.labelLength,
+  options: CHAT_INTERACTION_LIMITS.options,
+  optionValue: 100,
+} as const;
+
+const fieldText = z.record(z.string().regex(LANGUAGE_TAG_PATTERN).max(35), z.string().trim().min(1).max(FIELD_LABEL_LIMITS.text))
+  .refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= MAX_TEXT_LANGUAGES, {
+    message: `One to ${MAX_TEXT_LANGUAGES} languages`,
+  });
+
+/**
+ * Texts people read for a tool's input fields, keyed by the argument name
+ * the chat uses (`role`, `params.id`): the field's `label` per language, and
+ * per value of a closed set its `options` text per language. Written in
+ * tool-semantics.json `fields`, carried as `fieldLabels` in tool-contracts.json.
+ */
+export const ToolFieldLabelsSchema = z.record(
+  z.string().refine((name) => isChatArgumentPath(name), { message: 'A dotted argument name (params.id)' }),
+  z.object({
+    label: fieldText.optional(),
+    options: z.record(z.string().min(1).max(FIELD_LABEL_LIMITS.optionValue), fieldText)
+      .refine((value) => Object.keys(value).length <= FIELD_LABEL_LIMITS.options, { message: `At most ${FIELD_LABEL_LIMITS.options} options` })
+      .optional(),
+  }).strict(),
+).refine((value) => Object.keys(value).length <= FIELD_LABEL_LIMITS.fields, { message: `At most ${FIELD_LABEL_LIMITS.fields} fields` });
+
 export const ToolContractsFileSchema = z.object({
   schemaVersion: z.literal(1),
   appId: z.uuid(),
@@ -192,6 +221,7 @@ export const ToolContractsFileSchema = z.object({
     search: ToolSearchFactsSchema.optional(),
     title: ToolTitleSchema.optional(),
     labels: ToolLabelsSchema.optional(),
+    fieldLabels: ToolFieldLabelsSchema.optional(),
     mcp: z.array(McpToolNameSchema).min(1).max(10).optional(),
     maxResultChars: z.number().int().min(MIN_MAX_RESULT_CHARS).max(MAX_MAX_RESULT_CHARS).optional(),
     outputAllowedFields: outputFieldsSchema('outputAllowedFields').optional(),

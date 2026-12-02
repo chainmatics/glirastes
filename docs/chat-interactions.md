@@ -49,6 +49,27 @@ never by the generator). The titles reach the derivation through
 `.glirastes/tool-contracts.json`; run `glirastes tools refresh` after
 upgrading and commit the result.
 
+The argument form names a field after the tool's `fields` entry in
+`.glirastes/tool-semantics.json` (keyed by the argument name, `role` or
+`params.id`), else after the identifier (`Role`). A closed set shows each
+value by its `options` text there (`optionLabels` in the derived argument),
+else an identifier value as words (`in_bearbeitung` → "In bearbeitung") and
+any other value as written; the command always receives the value itself.
+`glirastes tools describe --print` lists tools whose form fields lack these
+texts as `field-labels-missing`:
+
+```json
+{
+  "stableKey": "PATCH /api/users/:id/role",
+  "fields": {
+    "role": {
+      "label": { "de": "Rolle", "en": "Role" },
+      "options": { "mitarbeiter": { "de": "Mitarbeiter", "en": "Member" }, "admin": { "de": "Administrator", "en": "Administrator" } }
+    }
+  }
+}
+```
+
 ```json
 {
   "schemaVersion": 1,
@@ -884,3 +905,9 @@ then goes to the model.
   Escape clears.
 - The argument form starts at the first empty required field; entity fields
   are ARIA 1.2 comboboxes; Escape closes an open list first, then cancels.
+  For an entity action the title names the object it runs on
+  (`[data-element="target"]`, `@Max Müller`, with `data-entity-type`). A
+  required closed set starts on a disabled "Choose…" entry
+  (`commandArgumentsChooseOption`, the `select` has `data-placeholder="true"`
+  until a value is picked); only an optional one offers "Any"
+  (`commandArgumentsAnyOption`).

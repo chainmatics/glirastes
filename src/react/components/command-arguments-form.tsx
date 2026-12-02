@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useRef,
@@ -6,7 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { chatText, type ChatInteractionArg } from '../../contracts/chat-interactions.js';
+import { chatOptionLabel, chatText, type ChatInteractionArg } from '../../contracts/chat-interactions.js';
 import type { ChatEntityItem } from '../interactions/definitions.js';
 import { useChatContext } from '../provider/chat-context.js';
 import type { CommandArgumentsFormProps } from '../types.js';
@@ -152,6 +153,7 @@ function EntityField({ id, label, arg, value, valueLabel, invalid, describedBy, 
  * required values itself: it names what is missing, focuses the first such
  * field and keeps what was typed, and it refuses text typed into a person
  * field that was never picked (the command would silently run without it).
+ * The entity an action runs on is shown beside the title (`target`).
  */
 export function CommandArgumentsForm({ pending, onSubmit, onCancel }: CommandArgumentsFormProps) {
   const { interactions, locale } = useChatContext();
@@ -163,6 +165,11 @@ export function CommandArgumentsForm({ pending, onSubmit, onCancel }: CommandArg
   const [incomplete, setIncomplete] = useState<string[]>([]);
   const language = interactions?.locale ?? 'en';
   const errorId = `${formId}-incomplete`;
+  // A value with an entity type that no argument asks for is the object the action runs on.
+  const targets = Object.entries(pending.valueTypes ?? {})
+    .filter(([name]) => !pending.args.some((arg) => arg.name === name))
+    .map(([name, type]) => ({ name, type, label: pending.valueLabels[name] || pending.values[name] || '' }))
+    .filter((target) => target.label);
 
   // Start at the first required field still empty (e.g. the person when the task came from `@`).
   useEffect(() => {
@@ -212,7 +219,15 @@ export function CommandArgumentsForm({ pending, onSubmit, onCancel }: CommandArg
         }
       }}
     >
-      <p data-element="title">{`/${pending.label}`}</p>
+      <p data-element="title">
+        {`/${pending.label}`}
+        {targets.map((target) => (
+          <Fragment key={target.name}>
+            {' '}
+            <span data-element="target" data-entity-type={target.type}>{`@${target.label}`}</span>
+          </Fragment>
+        ))}
+      </p>
       {pending.error && <p role="alert" data-element="error">{locale.commandArgumentsInvalid}</p>}
       {incompleteLabels.length > 0 && (
         <p id={errorId} role="alert" data-element="error">
@@ -241,20 +256,26 @@ export function CommandArgumentsForm({ pending, onSubmit, onCancel }: CommandArg
           );
         }
         if (arg.options) {
+          const chosen = values[arg.name] ?? '';
           return (
             <div key={arg.name} data-element="field" data-kind="options">
               <label htmlFor={id}>{label}{arg.required ? ' *' : ''}</label>
               <select
                 id={id}
-                value={values[arg.name] ?? ''}
+                value={chosen}
                 required={arg.required}
                 aria-invalid={invalid ? true : undefined}
                 aria-describedby={describedBy}
                 data-argument={arg.name}
+                data-placeholder={arg.required && !chosen ? 'true' : undefined}
                 onChange={(event) => set(arg.name, event.target.value)}
               >
-                {!arg.required || !values[arg.name] ? <option value="">{locale.commandArgumentsAnyOption}</option> : null}
-                {arg.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                {!arg.required
+                  ? <option value="">{locale.commandArgumentsAnyOption}</option>
+                  : !chosen
+                    ? <option value="" disabled data-element="placeholder">{locale.commandArgumentsChooseOption ?? 'Choose…'}</option>
+                    : null}
+                {arg.options.map((option) => <option key={option} value={option}>{chatOptionLabel(arg, option, language)}</option>)}
               </select>
             </div>
           );

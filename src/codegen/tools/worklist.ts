@@ -379,6 +379,7 @@ export type DescribeGap =
   | 'filter-domain-open'
   | 'synonyms-missing'
   | 'examples-missing'
+  | 'field-labels-missing'
   | 'semantics-stale'
   | 'enrichment-stale'
   | 'routing-ambiguous'
@@ -464,6 +465,7 @@ export function describeGaps(
   }
   if (!tool.semantics.hasSynonyms) gaps.push('synonyms-missing');
   if (tool.semantics.missingExamples.length > 0) gaps.push('examples-missing');
+  if ((tool.semantics.missingFieldLabels?.length ?? 0) > 0) gaps.push('field-labels-missing');
   if (tool.semantics.stale) gaps.push('semantics-stale');
   if (routing.length > 0) gaps.push('routing-ambiguous');
   return gaps;
@@ -490,6 +492,16 @@ export function semanticsEntryTemplate(tool: ToolsPipelineTool, options: Pick<De
     examples: perLanguage(options.languages, () => ['<3 to 5 sentences a user would type>']),
     exampleCalls: [{ sentence: '<one of the examples>', input: '<arguments that match the input schema>' }],
     ...(tool.requiresApproval ? { approvalHint: '<when asking first matters most for this tool>' } : {}),
+    ...(tool.chatFields && tool.chatFields.length > 0
+      ? {
+        fields: Object.fromEntries(tool.chatFields.map((field) => [field.name, {
+          label: perLanguage(options.languages, () => '<the field label in the chat form, e.g. "Rolle" / "Role">'),
+          ...(field.options
+            ? { options: Object.fromEntries(field.options.map((value) => [value, perLanguage(options.languages, () => `<what users call ${value}>`)])) }
+            : {}),
+        }])),
+      }
+      : {}),
   };
   const open = SEMANTICS_FIELDS.filter((field) => field in fields && !tool.semantics.protectedFields.includes(field));
   return {

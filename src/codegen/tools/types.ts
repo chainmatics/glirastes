@@ -194,6 +194,12 @@ export interface ToolTitle {
   readonly [language: string]: string | undefined;
 }
 
+/** Texts of the input fields by argument name (`role`, `params.id`): label and option texts per language. */
+export type ToolFieldLabels = Record<string, {
+  label?: Record<string, string>;
+  options?: Record<string, Record<string, string>>;
+}>;
+
 export interface ToolContractsEntry {
   toolId: string;
   stableKey: string;
@@ -208,6 +214,8 @@ export interface ToolContractsEntry {
    * artifact keeps its one `presentation`.
    */
   labels?: Record<string, { singular: string; plural: string; approval: string }>;
+  /** Field and option texts per language from tool-semantics.json `fields`, for the chat's argument form. Local only. */
+  fieldLabels?: ToolFieldLabels;
   mcp?: McpToolName[];
   /** Upper bound of the serialized result the code declares; the generated module passes it on. */
   maxResultChars?: number;

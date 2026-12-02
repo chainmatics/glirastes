@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Argument form labels: a `tool-semantics.json` entry can carry `fields`, keyed by argument name (`role`, `params.id`), with a `label` per language and per closed-set value an `options` text per language. `glirastes tools refresh` writes them to `tool-contracts.json` (`fieldLabels`) and into the derived arguments (`label`, new `optionLabels` on `ChatInteractionArg`). `glirastes tools describe --print` lists tools whose form fields lack them as `field-labels-missing` and shows `fields` in the entry to write. `chatOptionLabel(arg, value, locale)` (`glirastes/react`) returns the text the chat shows for a value.
+
+### Changed
+
+- Argument form (`[data-component="command-arguments"]`): for an entity action the title names the object it runs on (`/Benutzerrolle ändern @Max Müller`, the object in `[data-element="target"]` with `data-entity-type`). A required closed set starts on a disabled "Choose…" / "Bitte wählen…" entry (new locale key `commandArgumentsChooseOption`, `data-placeholder="true"` on the `select` until a value is picked) instead of "Any" / "Beliebig", which stays for optional ones. Options show their `optionLabels` text, else an identifier value as words (`in_bearbeitung` → "In bearbeitung"); the command still receives the value. The sent command line shows the same text ("High" instead of "high").
+
 ## [0.32.1] - 2026-12-02
 
 ### Changed
