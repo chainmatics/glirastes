@@ -105,7 +105,7 @@ pinned peer version may change in a minor release, with an upgrade note.
 
 ## Browser frontend references
 
-`examples/frontend-frameworks` contains actual Angular 21, SvelteKit 2/Svelte 5
+`examples/frontend-frameworks` contains actual Angular 21, SvelteKit 3/Svelte 5
 and Nuxt 4 applications. `tests/frontend-frameworks-browser.test.mjs` builds each
 application and checks mounting, identity-scoped session restoration, streamed
 frontend actions, real router navigation and teardown/remount in a browser.
