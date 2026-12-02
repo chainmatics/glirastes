@@ -1,0 +1,29 @@
+{
+  "version": "0.33.0",
+  "notes": [
+    {
+      "id": "command-form-field-labels",
+      "kind": "recommended",
+      "summary": "The chat's argument form shows localized field and option labels from tool-semantics.json `fields`, names the object an entity action runs on, and asks to choose a required value instead of offering \"Any\".",
+      "howTo": "Upgrade, run glirastes tools refresh, then glirastes tools describe --print: tools whose form fields lack texts show the gap field-labels-missing and a `fields` template ({ \"<argument>\": { \"label\": { \"de\": …, \"en\": … }, \"options\": { \"<value>\": { \"de\": …, \"en\": … } } } }). Fill them with the describing-glirastes-tools skill, run glirastes tools refresh and commit .glirastes. Without them labels stay derived from identifiers and options are shown as words. Own CSS can style the new `[data-component=\"command-arguments\"] [data-element=\"target\"]` chip and `select[data-placeholder=\"true\"]`; an own locale table can set `commandArgumentsChooseOption`. The sent command line shows option texts instead of raw values; tests matching it (\"high\") need the text (\"High\"). An older SDK rejects a tool-semantics.json entry that has `fields`, so upgrade before writing them.",
+      "skill": "describing-glirastes-tools",
+      "affectedWhen": {
+        "patterns": [
+          "commandArgumentsAnyOption",
+          "data-component=.{0,3}command-arguments",
+          "tool-semantics\\.json"
+        ],
+        "files": [
+          "code",
+          "style"
+        ]
+      },
+      "surface": [
+        "*#ChatLocale.commandArgumentsChooseOption",
+        "locale#commandArgumentsChooseOption",
+        "*#ChatInteractionArg.optionLabels",
+        "*#chatOptionLabel"
+      ]
+    }
+  ]
+}
