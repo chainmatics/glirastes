@@ -14,8 +14,8 @@ completed. Each application has a committed Bun lockfile and pinned framework:
 | Application | Versions used | Lifecycle boundary |
 | --- | --- | --- |
 | Angular | Angular 21.2.26, CLI/build 21.2.30 | `afterNextRender`, `DestroyRef` |
-| SvelteKit | Kit 2.70.4, Svelte 5.57.3, adapter-node 5.5.8, Vite 7.3.8 | synchronous `onMount` cleanup, client-only dynamic import |
-| Nuxt | Nuxt 4.4.2 | `.client.vue`, `<ClientOnly>`, `onBeforeUnmount` |
+| SvelteKit | Kit 3.4.1, Svelte 5.57.3, adapter-node 6.0.6, Vite 8.4.1 | synchronous `onMount` cleanup, client-only dynamic import |
+| Nuxt | Nuxt 4.7.1 | `.client.vue`, `<ClientOnly>`, `onBeforeUnmount` |
 
 The test was run with Node 22.22.2 and real Chrome. The applications intentionally
 use versions compatible with that LTS runtime; they do not claim to test the latest
