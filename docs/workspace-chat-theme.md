@@ -146,6 +146,7 @@ Each one is mixed from a base colour when it is unset.
 | `--chat-radius` | base radius; sm −4 px, md −2 px, lg = base, xl +4 px | `--radius` |
 | `--chat-font` | font family | inherited from the page |
 | `--chat-font-mono` | code | `--font-mono` |
+| `--chat-mention-hint` | key hint under the `@` / `/` list: a CSS string, or `none` to hide it | `"↑↓ navigate · → actions · Tab select · Esc close"` |
 | `--chat-icon-plus`, `-send`, `-stop`, `-paperclip`, `-copy`, `-check`, `-chevron` | composer and message icons | SDK glyphs |
 
 The `--_chat-*` variables are internal.
@@ -160,6 +161,8 @@ Rules for the values:
   accent (for example `--primary-foreground` mapped to the accent text): the
   two would resolve in a circle, both become invalid, and the text takes the
   colour of its background.
+- Translate the key hint with a quoted string, for example
+  `:root { --chat-mention-hint: "↑↓ navigieren · Tab auswählen · Esc schließen"; }`.
 - Set a derived variable to a colour, not to a variable that reads it back.
 - An icon variable is a `url()` of an image whose alpha is the glyph, for
   example an SVG data URL with `stroke='black'`. The chat paints it in the

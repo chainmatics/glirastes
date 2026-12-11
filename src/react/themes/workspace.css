@@ -93,6 +93,8 @@
      --chat-radius                 base radius; sm = -4px, md = -2px, lg = base, xl = +4px  (--radius)
      --chat-font                   font family                               (inherited from the page)
      --chat-font-mono              code font                                 (--font-mono)
+     --chat-mention-hint           key hint under the `@` / `/` list, a CSS string or `none`
+                                   (English: "↑↓ navigate · → actions · Tab select · Esc close")
      --chat-icon-plus, --chat-icon-send, --chat-icon-stop, --chat-icon-paperclip,
      --chat-icon-copy, --chat-icon-check, --chat-icon-chevron
                                    composer and message icons: a `url()` of an image whose
@@ -182,6 +184,7 @@
   --_chat-radius-md: calc(var(--_chat-radius) - 2px);
   --_chat-radius-lg: var(--_chat-radius);
   --_chat-radius-xl: calc(var(--_chat-radius) + 4px);
+  --_chat-mention-hint: var(--chat-mention-hint, "↑↓ navigate · → actions · Tab select · Esc close");
   --_chat-font-mono: var(--chat-font-mono, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace));
   --_chat-ease: cubic-bezier(0.2, 0, 0, 1);
   /* Own glyphs, 24 × 24, stroke 2. */
@@ -241,7 +244,7 @@
   border-radius: var(--_chat-radius-xl);
   box-shadow: var(--_chat-shadow-lg);
 }
-[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="header"] {
+[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) header[data-element="header"] {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -250,17 +253,17 @@
   padding: 0 0.75rem;
   border-bottom: 1px solid var(--_chat-border);
 }
-[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="header"]:focus-visible {
+[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) header[data-element="header"]:focus-visible {
   outline: 2px solid var(--_chat-ring);
   outline-offset: -2px;
 }
-[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="header"] > [data-element="icon"] {
+[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) header[data-element="header"] > [data-element="icon"] {
   display: inline-flex;
   flex-shrink: 0;
   color: var(--_chat-accent);
 }
 /* Only the header's own title; parts inside the chat have their own. */
-[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) :where([data-element="header"]) > [data-element="title"] {
+[data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) :where(header[data-element="header"]) > [data-element="title"] {
   flex: 1 1 0%;
   min-width: 0;
   overflow: hidden;
@@ -939,9 +942,10 @@
   pointer-events: none;
 }
 
-/* Keyboard hint footer — sticky at bottom so items scroll behind it */
+/* Keyboard hint footer — sticky at bottom so items scroll behind it. The text
+   is --chat-mention-hint: an app translates it, or sets `none` to hide it. */
 [data-component="mention-dropdown"]:where([data-unstyled], [data-unstyled] *)::after {
-  content: "↑↓ navigieren · → Aktionen · Tab auswählen · Esc schließen";
+  content: var(--_chat-mention-hint);
   display: block;
   position: sticky;
   bottom: 0;
@@ -1250,6 +1254,9 @@
   flex: 1;
   container-type: size;
   container-name: chat-panel;
+  /* Own colours, so a panel used without AssistantWorkspace does not take the host's. */
+  background: var(--_chat-surface);
+  color: var(--_chat-text);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="ui-action-handoff"] {
   margin: 0 1rem 0.5rem;
@@ -2538,6 +2545,20 @@
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :is(th, td)[align="center"] { text-align: center; }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :is(th, td)[align="right"] { text-align: right; }
+/* Blocks with their own surface also set the text on it, so they stay readable in an accent bubble. */
+[data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :is(pre, th, td) {
+  color: var(--_chat-text);
+}
+/* Markdown in a user message sits on the accent: links, code, quotes and lines use the accent text. */
+[data-component="message-bubble"][data-role="user"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :is(a, del, blockquote) {
+  color: var(--_chat-accent-foreground);
+}
+[data-component="message-bubble"][data-role="user"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :not(pre) > code {
+  background: var(--_chat-on-accent-tint);
+}
+[data-component="message-bubble"][data-role="user"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] :is(blockquote, hr) {
+  border-color: var(--_chat-on-accent-border);
+}
 
 /* --- Message queue (SDK queue.enabled) --- */
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] {
