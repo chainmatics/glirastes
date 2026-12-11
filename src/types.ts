@@ -90,6 +90,14 @@ export type InferSchema<TSchema> =
 
 export type EndpointMethod = 'GET' | 'HEAD' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
+/**
+ * How an object-valued query parameter travels. `deepObject` (OpenAPI 3,
+ * `explode: true`): `filter[status][eq]=open`, a list inside it as
+ * `filter[status][in][]=open`, the form PHP/Laravel, Rails and Express `qs`
+ * read.
+ */
+export type QueryParameterStyle = 'deepObject';
+
 // ============================================================================
 // Runtime & Context
 // ============================================================================
@@ -527,6 +535,13 @@ export interface AiEndpointToolDefinition<
   approvalSubject?: ApprovalSubjectOption;
   /** A lookup or preview through this tool changes nothing; see `Tool.lookupEffect`. OpenAPI: `x-glirastes-lookup-effect`. */
   lookupEffect?: LookupEffect;
+  /**
+   * Style per query parameter that takes an object (GET, HEAD, DELETE).
+   * Without one, an object or a list of objects in the query refuses the
+   * call instead of sending `[object Object]`. OpenAPI: the parameter's
+   * `style: deepObject`.
+   */
+  queryStyles?: Readonly<Record<string, QueryParameterStyle>>;
   /**
    * Static uiAction template with $variable placeholders.
    * Use for simple cases where action is always the same.

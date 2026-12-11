@@ -126,7 +126,10 @@ the module and `x-glirastes-roles` the roles any of which may call the tool
 `x-glirastes-max-result-chars` (integer, 1000 to 200000) raises or lowers the
 16,000-character bound of that tool's result for the model above the handler's
 `maxResultChars`; an invalid value is reported as `max-result-chars-invalid`
-and ignored. A larger result reaches the model as an overview with a
+and ignored. A `style: deepObject` query parameter travels as `queryStyles`
+and is sent as `filter[status][in][]=open`; an undeclared object refuses the
+call (`QuerySerializationError`).
+A larger result reaches the model as an overview with a
 turn-scoped handle that the built-in `read_result` reads from (no second
 backend call); renderers only see the overview's fields.
 Three field lists (paths like `data[].name`, `meta`; no index) shape what a

@@ -14,6 +14,7 @@ import type {
   AuditEmitter,
   AuditEvent,
   InferSchema,
+  QueryParameterStyle,
   SchemaLike,
   TelemetrySink,
 } from '../../types.js';
@@ -281,20 +282,64 @@ export function stripPathParams(
   return remaining;
 }
 
+/** Thrown when a query value cannot travel in the declared (or any) style. */
+export class QuerySerializationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QuerySerializationError';
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** `key[a][b]=v`, a list of scalars as `key[a][]=v`, a list of objects as `key[a][0][b]=v`. */
+function appendDeepObject(params: URLSearchParams, key: string, value: unknown): void {
+  if (value === undefined || value === null) return;
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      if (item === undefined || item === null) return;
+      if (isPlainObject(item) || Array.isArray(item)) appendDeepObject(params, `${key}[${index}]`, item);
+      else params.append(`${key}[]`, String(item));
+    });
+    return;
+  }
+  if (isPlainObject(value)) {
+    for (const [name, inner] of Object.entries(value)) appendDeepObject(params, `${key}[${name}]`, inner);
+    return;
+  }
+  params.append(key, String(value));
+}
+
+/**
+ * Query string of a GET, HEAD or DELETE call. A scalar travels as `key=v`, a
+ * list of scalars as `key=a&key=b`. An object (or a list holding one) needs a
+ * style in `styles`; `deepObject` sends it as `key[a][b]=v`. Without a style
+ * it throws `QuerySerializationError` instead of sending `[object Object]`.
+ */
 export function buildQueryString(
   payload: Record<string, unknown>,
+  styles: Readonly<Record<string, QueryParameterStyle>> = {},
 ): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(payload)) {
     if (value === undefined || value === null) continue;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        if (item === undefined || item === null) continue;
-        params.append(key, String(item));
-      }
+    const style = Object.hasOwn(styles, key) ? styles[key] : undefined;
+    if (style === 'deepObject') {
+      appendDeepObject(params, key, value);
       continue;
     }
-    params.append(key, String(value));
+    const items = Array.isArray(value) ? value : [value];
+    if (items.some((item) => typeof item === 'object' && item !== null)) {
+      throw new QuerySerializationError(
+        `Query parameter ${key} holds an object, and the tool declares no style for it. Declare queryStyles: { ${key}: 'deepObject' } (OpenAPI: style: deepObject on the parameter) or pass scalars.`,
+      );
+    }
+    for (const item of items) {
+      if (item === undefined || item === null) continue;
+      params.append(key, String(item));
+    }
   }
   const query = params.toString();
   return query ? `?${query}` : '';
@@ -574,6 +619,15 @@ function withoutReservedUiActions(
   return uiAction && !reserved(uiAction) ? uiAction : undefined;
 }
 
+const QUERY_STYLES: ReadonlySet<string> = new Set<QueryParameterStyle>(['deepObject']);
+
+function assertQueryStyles(styles: unknown, label: string): void {
+  if (styles === undefined) return;
+  const valid = isRecord(styles) && !Array.isArray(styles)
+    && Object.entries(styles).every(([name, style]) => name.length > 0 && typeof style === 'string' && QUERY_STYLES.has(style));
+  if (!valid) throw new Error(`${label}: queryStyles maps query parameter names to 'deepObject'.`);
+}
+
 /**
  * Convert an endpoint tool definition into a Tool.
  * Uses callEndpoint from the ToolContext to execute HTTP requests.
@@ -588,6 +642,7 @@ export function endpointToolToTool<TInput extends SchemaLike>(
   assertOutputFields(endpointTool.outputDefaultFields, label, 'outputDefaultFields');
   assertToolEntities(endpointTool, label);
   assertApprovalSubjectDeclarations(endpointTool, label);
+  assertQueryStyles(endpointTool.queryStyles, label);
   const outputAllowedFields = endpointTool.outputAllowedFields !== undefined
     ? normalizeOutputFields(endpointTool.outputAllowedFields)!
     : undefined;
@@ -646,7 +701,7 @@ export function endpointToolToTool<TInput extends SchemaLike>(
         || endpointTool.method === 'HEAD'
         || endpointTool.method === 'DELETE';
       const requestPath = queryOnly
-        ? `${endpointPath}${buildQueryString(requestPayload)}`
+        ? `${endpointPath}${buildQueryString(requestPayload, endpointTool.queryStyles)}`
         : endpointPath;
 
       const requestBody =

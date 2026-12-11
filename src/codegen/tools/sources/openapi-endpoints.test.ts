@@ -671,6 +671,39 @@ describe('OpenAPI selection and x-glirastes-* extensions', () => {
       expect(finding.nextAction).toContain('x-glirastes-max-result-chars');
     }
   });
+
+  it('carries style deepObject of a query parameter and warns about a style a tool cannot send', async () => {
+    const operation = (parameter: Record<string, unknown>) => ({
+      get: {
+        security: SECURED,
+        parameters: [{ name: 'filter', in: 'query', schema: { type: 'object' }, ...parameter }, { name: 'page', in: 'query', schema: { type: 'integer' } }],
+        responses: { '200': { description: 'ok' } },
+      },
+    });
+    const observed = await observeWith({
+      '/api/a': operation({ style: 'deepObject', explode: true }),
+      '/api/b': operation({ style: 'deepObject' }),
+      '/api/c': operation({}),
+      '/api/d': operation({ style: 'form' }),
+      '/api/e': operation({ style: 'pipeDelimited' }),
+      '/api/f': operation({ style: 'deepObject', explode: false }),
+      '/api/g': operation({ style: 'form', explode: false }),
+    });
+    const byKey = new Map(observed.observations.map((tool) => [tool.execution.stableKey, tool]));
+    const own = (key: string) => codes(byKey.get(key)!.findings).filter(([code]) => code !== 'output-contract-opaque');
+    expect(byKey.get('GET /api/a')!.queryStyles).toEqual({ filter: 'deepObject' });
+    expect(byKey.get('GET /api/b')!.queryStyles).toEqual({ filter: 'deepObject' });
+    for (const key of ['GET /api/a', 'GET /api/b', 'GET /api/c', 'GET /api/d']) expect(own(key)).toEqual([]);
+    for (const key of ['GET /api/c', 'GET /api/d', 'GET /api/e', 'GET /api/f', 'GET /api/g']) {
+      expect(byKey.get(key)).not.toHaveProperty('queryStyles');
+    }
+    for (const key of ['GET /api/e', 'GET /api/f', 'GET /api/g']) {
+      expect(own(key)).toEqual([['query-style-unsupported', 'warning', key]]);
+      const finding = byKey.get(key)!.findings.find((candidate) => candidate.code === 'query-style-unsupported')!;
+      expect(finding.message).toContain('filter');
+      expect(finding.nextAction).toContain('deepObject');
+    }
+  });
 });
 
 describe('FastAPI route count', () => {

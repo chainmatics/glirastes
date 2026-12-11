@@ -1,0 +1,27 @@
+{
+  "id": "openapi-deep-object-query",
+  "kind": "recommended",
+  "summary": "An object in the query of a GET, HEAD or DELETE tool is sent as OpenAPI deepObject (filter[status][in][]=open) when the parameter declares style: deepObject; without a declared style the call is refused instead of sending [object Object].",
+  "howTo": "OpenAPI source: run glirastes tools refresh (and rebuild a container artifact). A query parameter with style: deepObject (explode true) is now written to tool-contracts.json as queryStyles and sent as name[key]=value, a list of scalars inside it as name[key][]=value, a list of objects as name[key][0][field]=value: the form PHP/Laravel, Rails and Express qs read. The container artifact now accepts such a parameter with an object schema or a $ref. Other structured styles (spaceDelimited, pipeDelimited, explode: false) are reported as query-style-unsupported. Hand-written endpointToolToTool or defineEndpointTool: set queryStyles: { filter: 'deepObject' } for an object-valued query parameter. A query value that is an object or a list of objects without a declared style now throws QuerySerializationError (glirastes/server) before the backend is called; before, it reached the backend as [object Object]. Scalars and lists of scalars are sent as before. buildQueryString(payload, styles?) takes the style map as optional second argument.",
+  "skill": "maintaining-glirastes-tools",
+  "affectedWhen": {
+    "symbols": [
+      "buildQueryString",
+      "endpointToolToTool",
+      "defineEndpointTool"
+    ],
+    "patterns": [
+      "\"style\"\\s*:\\s*\"deepObject\""
+    ]
+  },
+  "adoptedWhen": {
+    "patterns": [
+      "queryStyles"
+    ]
+  },
+  "surface": [
+    "glirastes#AiEndpointToolDefinition.queryStyles",
+    "glirastes#QueryParameterStyle",
+    "glirastes/server#QuerySerializationError"
+  ]
+}

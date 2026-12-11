@@ -90,7 +90,8 @@ backend OpenAPI export and detect stale exports; frozen generation alone cannot
 prove that a stale document matches the backend.
 
 The supported subset is intentionally narrower than all OpenAPI 3.0/3.1: simple
-path parameters (nullable parameters are unsupported), supported query parameters on GET/HEAD/DELETE, and JSON-object
+path parameters (nullable parameters are unsupported), supported query parameters on GET/HEAD/DELETE (scalars,
+scalar lists, and `style: deepObject` objects sent as `filter[status][in][]=open`), and JSON-object
 bodies on POST/PUT/PATCH. Unsupported active operations fail the build, including
 write-method query parameters, multipart, custom header/cookie arguments,
 external/recursive references and unsupported schema/serialization features.

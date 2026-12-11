@@ -809,6 +809,7 @@ async function generate(
       ...(prose.labels ? { labels: prose.labels } : {}),
       ...(semantics.entry?.fields && Object.keys(semantics.entry.fields).length > 0 ? { fieldLabels: semantics.entry.fields } : {}),
       ...(tool.maxResultChars !== undefined ? { maxResultChars: tool.maxResultChars } : {}),
+      ...(tool.queryStyles ? { queryStyles: tool.queryStyles } : {}),
       ...(tool.outputAllowedFields ? { outputAllowedFields: tool.outputAllowedFields } : {}),
       ...(tool.outputDeniedFields ? { outputDeniedFields: tool.outputDeniedFields } : {}),
       ...(tool.outputDefaultFields ? { outputDefaultFields: tool.outputDefaultFields } : {}),

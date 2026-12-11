@@ -224,6 +224,7 @@ export const ToolContractsFileSchema = z.object({
     fieldLabels: ToolFieldLabelsSchema.optional(),
     mcp: z.array(McpToolNameSchema).min(1).max(10).optional(),
     maxResultChars: z.number().int().min(MIN_MAX_RESULT_CHARS).max(MAX_MAX_RESULT_CHARS).optional(),
+    queryStyles: z.record(z.string().min(1).max(200), z.literal('deepObject')).optional(),
     outputAllowedFields: outputFieldsSchema('outputAllowedFields').optional(),
     outputDeniedFields: outputFieldsSchema('outputDeniedFields').optional(),
     outputDefaultFields: outputFieldsSchema('outputDefaultFields').optional(),

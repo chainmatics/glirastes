@@ -131,6 +131,12 @@ export interface ObservedTool {
    */
   maxResultChars?: number;
   /**
+   * Query parameters the OpenAPI document sends with `style: deepObject`
+   * (`name[key]=value`). Local only: written to tool-contracts.json, never
+   * sent to the Platform.
+   */
+  queryStyles?: Record<string, 'deepObject'>;
+  /**
    * Output fields the code declares (OpenAPI `x-glirastes-output-allowed-fields`,
    * `-denied-fields`, `-default-fields`; contract.ts `outputAllowedFields`,
    * `outputDeniedFields`, `outputDefaultFields`); effective and normalized.
@@ -219,6 +225,8 @@ export interface ToolContractsEntry {
   mcp?: McpToolName[];
   /** Upper bound of the serialized result the code declares; the generated module passes it on. */
   maxResultChars?: number;
+  /** Query parameters sent as `style: deepObject`; the generated module passes them on. */
+  queryStyles?: Record<string, 'deepObject'>;
   /** Output fields the code declares (see `ObservedTool`); the generated module passes them on. */
   outputAllowedFields?: string[];
   outputDeniedFields?: string[];
