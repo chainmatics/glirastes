@@ -85,18 +85,18 @@ const t = useTranslations('chat');
 ## Theming before forking
 
 `theme` takes a preset name or an object that overrides one. Presets:
-`professional-lightblue` (the default), `professional-dark`, `minimal-white`,
-`vibrant-indigo`, `terminal-green`, `liquid-glass`, `purple-haze`, `blue-dream`,
-`sunset-orange`, `ocean-teal`, `midnight-mono`.
+`professional-lightblue` (default), `professional-dark`, `minimal-white`, `vibrant-indigo`, `terminal-green`,
+`liquid-glass`, `purple-haze`, `blue-dream`, `sunset-orange`, `ocean-teal`, `midnight-mono`.
 
 ```tsx
-<VercelAiChat endpoint="/api/chat" theme="professional-dark" />
 <VercelAiChat endpoint="/api/chat" theme={{ preset: 'minimal-white', colors: { primary: '#10b981' } }} />
 ```
 
 `getThemeVars`, `CHAT_THEME_PRESETS` and `DEFAULT_THEME_PRESET` expose the
 resolved variables. Prefer `theme` and `classNames` over overriding the CSS:
-styles are variable-driven, inline overrides break under a strict CSP.
+styles are variable-driven, inline overrides break under a strict CSP. App-workspace look (composer card, inline
+approvals, shell chrome): `glirastes/react/themes/workspace.css` plus `workspaceChatPreset` / `workspaceShellPreset` /
+`workspaceVoicePreset`, never another app's copied CSS ([references/workspace-look.md](references/workspace-look.md)).
 
 ## Slots
 

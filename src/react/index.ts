@@ -294,6 +294,13 @@ export {
   type AssistantShortcutListOptions,
 } from './assistant/assistant-shortcut-list.js';
 export { AssistantWorkspace, type AssistantWorkspaceProps } from './assistant/assistant-workspace.js';
+export {
+  workspaceChatPreset,
+  workspaceShellPreset,
+  workspaceVoicePreset,
+  type WorkspaceChatPreset,
+  type WorkspaceShellPreset,
+} from './workspace-preset.js';
 export { AiChatPanel } from './components/ai-chat-panel.js';
 export { FloatingChatUI, type FloatingChatUIProps } from './components/floating-chat-ui.js';
 export { MessageList } from './components/message-list.js';
