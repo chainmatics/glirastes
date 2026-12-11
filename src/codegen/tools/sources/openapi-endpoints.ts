@@ -124,6 +124,8 @@ interface OpenapiEntry {
   roles?: string[];
   /** `x-glirastes-max-result-chars`: the tool's result bound, above the handler's global value. */
   maxResultChars?: number;
+  /** Query parameters with `style: deepObject`; the tool serializes them as `name[key]=value`. */
+  queryStyles?: Record<string, 'deepObject'>;
   /** `x-glirastes-output-*-fields`, checked against the response schema by `resolveEndpointContract`. */
   outputFields?: DeclaredOutputFields;
   /** `x-glirastes-title`, `-description`, `-synonyms`, `-examples`: texts in any language. */
@@ -339,6 +341,7 @@ function readEntry(
   const pathProperties = new Map<string, JsonSchemaLike>(pathParams.map((name) => [name, { type: 'string' }]));
   const queryProperties = new Map<string, JsonSchemaLike>();
   const queryRequired: string[] = [];
+  const queryStyles: Record<string, 'deepObject'> = {};
   for (const parameter of parameters.list) {
     const schema = parameterSchema(parameter);
     const name = parameter.name as string;
@@ -346,6 +349,14 @@ function readEntry(
     else if (parameter.in === 'query') {
       queryProperties.set(name, schema);
       if (parameter.required === true) queryRequired.push(name);
+      if (parameter.style === 'deepObject' && parameter.explode !== false) queryStyles[name] = 'deepObject';
+      else if (parameter.style !== undefined && parameter.style !== 'form' && parameter.style !== 'deepObject') {
+        findings.push(toolFinding('query-style-unsupported', 'warning', stableKey,
+          `${where} sends the query parameter ${name} with style ${String(parameter.style)}, which a tool cannot send; the tool sends it as style form and refuses an object value.`));
+      } else if (parameter.explode === false) {
+        findings.push(toolFinding('query-style-unsupported', 'warning', stableKey,
+          `${where} sends the query parameter ${name} with explode: false, which a tool cannot send; the tool sends it exploded and refuses an object value.`));
+      }
     } else if ((parameter.in === 'header' || parameter.in === 'cookie') && parameter.required === true) {
       findings.push(toolFinding('input-role-unsupported', 'needs_attention', stableKey,
         `${where} requires the ${parameter.in} ${name}, which a tool call cannot send.`));
@@ -438,6 +449,7 @@ function readEntry(
     ...(group && 'value' in group ? { group: group.value } : {}),
     ...(roles && 'value' in roles && roles.value.length > 0 ? { roles: roles.value } : {}),
     ...(maxResultChars && 'value' in maxResultChars ? { maxResultChars: maxResultChars.value } : {}),
+    ...(Object.keys(queryStyles).length > 0 ? { queryStyles } : {}),
     ...(outputFields.declared ? { outputFields: outputFields.declared } : {}),
     ...(Object.keys(texts.hints).length > 0 ? { texts: texts.hints } : {}),
     ...(entities.entities ? { entities: entities.entities } : {}),
@@ -540,6 +552,7 @@ function toObserved(piece: OpenapiPiece, definitionId: string, documentPath: str
     prose,
     ...(entry.roles ? { codeRoles: [...entry.roles] } : {}),
     ...(entry.maxResultChars !== undefined ? { maxResultChars: entry.maxResultChars } : {}),
+    ...(entry.queryStyles ? { queryStyles: { ...entry.queryStyles } } : {}),
     ...outputFieldLists(resolved),
     ...(entry.entities || resolved.codeEntities
       ? { entities: { ...entry.entities, ...(resolved.codeEntities ? { code: resolved.codeEntities } : {}) } }

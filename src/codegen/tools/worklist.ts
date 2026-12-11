@@ -119,6 +119,7 @@ const APP_CODE_CODES: ReadonlySet<string> = new Set([
   'tool-group-invalid',
   'tool-roles-invalid',
   'max-result-chars-invalid',
+  'query-style-unsupported',
   'output-allowed-fields-invalid',
   'output-denied-fields-invalid',
   'output-default-fields-invalid',

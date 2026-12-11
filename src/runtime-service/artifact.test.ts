@@ -352,6 +352,55 @@ describe("runtime container artifact", () => {
     expect(plainLoaded.createToolBindings()[0]!.tool).not.toHaveProperty("maxResultChars");
   });
 
+  it("carries a deepObject query parameter through tool-contracts.json, the generated module and the container", async () => {
+    const app = await fixture({
+      parameters: [
+        { name: "filter", in: "query", style: "deepObject", explode: true, schema: { type: "object" } },
+      ],
+    });
+    await buildRuntimeArtifact({ projectRoot: app.root, outputDirectory: app.path("artifact") });
+    const written = ToolContractsFileSchema.parse(
+      JSON.parse(await app.read(".glirastes/tool-contracts.json")),
+    );
+    expect(written.tools.map((tool) => tool.queryStyles)).toEqual([{ filter: "deepObject" }]);
+    const payload = JSON.parse(await app.read("artifact/runtime.json"));
+    const module = renderGeneratedModule({
+      modulePath: "generated.ts",
+      artifact: payload.setupArtifact,
+      contracts: payload.contracts.tools,
+    });
+    expect(module).toContain('        queryStyles: {\n          "filter": "deepObject"\n        },\n');
+    const [binding] = (await loadRuntimeArtifact(app.path("artifact"))).createToolBindings();
+    const paths: string[] = [];
+    await binding!.tool.execute({ filter: { status: { in: ["open"] } } }, {
+      currentDate: new Date(0),
+      locale: "en-US",
+      callEndpoint: async (request: { path: string }) => {
+        paths.push(request.path);
+        return { ok: true, status: 200, data: [] };
+      },
+    } as never);
+    expect(paths.map(decodeURIComponent)).toEqual(["/api/tasks?filter[status][in][]=open"]);
+    expect(ToolContractsFileSchema.safeParse({ ...written, tools: [{ ...written.tools[0], queryStyles: { filter: "form" } }] }).success)
+      .toBe(false);
+
+    // A deepObject parameter with a scalar schema, or another structured style, stays outside the container subset.
+    for (const parameter of [
+      { name: "filter", in: "query", style: "deepObject", schema: { type: "string" } },
+      { name: "filter", in: "query", style: "pipeDelimited", schema: { type: "array", items: { type: "string" } } },
+      { name: "filter", in: "query", style: "deepObject", explode: false, schema: { type: "object" } },
+    ]) {
+      const refused = await fixture({ parameters: [parameter] });
+      await expect(buildRuntimeArtifact({ projectRoot: refused.root, outputDirectory: refused.path("artifact") }))
+        .rejects.toThrow(/unsupported operations/);
+    }
+
+    // Without a style nothing is written: existing outputs stay byte-identical.
+    const plain = await fixture();
+    await buildRuntimeArtifact({ projectRoot: plain.root, outputDirectory: plain.path("artifact") });
+    expect(await plain.read(".glirastes/tool-contracts.json")).not.toContain("queryStyles");
+  });
+
   it("carries a query parameter description into tool-contracts.json, the generated module and the container", async () => {
     const app = await fixture({
       parameters: [
@@ -626,6 +675,7 @@ describe("runtime container artifact", () => {
           name: "filter",
           in: "query",
           style: "deepObject",
+          explode: false,
           schema: { type: "object" },
         },
       ],

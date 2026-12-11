@@ -241,15 +241,25 @@ async function checkOpenapiSubset(projectRoot: string): Promise<void> {
         }
         if (parameter.content || parameter.allowReserved === true)
           fail("unsupported parameter serialization");
+        // deepObject (explode true): the bound tool sends an object as name[key]=value.
+        const deepObject = location === "query" && parameter.style === "deepObject";
         const expectedStyle = location === "query" ? "form" : "simple";
-        if (parameter.style !== undefined && parameter.style !== expectedStyle)
+        if (parameter.style !== undefined && parameter.style !== expectedStyle && !deepObject)
           fail("unsupported parameter style");
         if (location === "query" && parameter.explode === false)
           fail("unsupported query explode=false");
         if (location === "query" && !["GET", "HEAD", "DELETE"].includes(method))
           fail("query parameters on body methods are unsupported");
         const type = schema.type;
-        if (
+        if (deepObject) {
+          if (
+            (type !== "object" && typeof schema.$ref !== "string") ||
+            schema.anyOf ||
+            schema.oneOf ||
+            schema.allOf
+          )
+            fail("deepObject parameter must have an object type or a $ref");
+        } else if (
           !["string", "number", "integer", "boolean", "array"].includes(
             String(type),
           ) ||
@@ -268,12 +278,13 @@ async function checkOpenapiSubset(projectRoot: string): Promise<void> {
         // `nullable: true` after normalization) is a type list and stays
         // unsupported here: the caller has no wire form for null.
         if (
-          schema.anyOf ||
-          schema.oneOf ||
-          schema.allOf ||
-          schema.$ref ||
-          type === undefined ||
-          Array.isArray(type)
+          !deepObject &&
+          (schema.anyOf ||
+            schema.oneOf ||
+            schema.allOf ||
+            schema.$ref ||
+            type === undefined ||
+            Array.isArray(type))
         )
           fail("parameter must have an explicit scalar or scalar-array type");
         const name = String(parameter.name);
@@ -418,7 +429,7 @@ function materialize(
     const maxResultChars = byId.get(tool.toolId)?.maxResultChars;
     const {
       outputAllowedFields, outputDeniedFields, outputDefaultFields, outputEntities, inputEntities,
-      entityLookup, approvalSubject, lookupEffect,
+      entityLookup, approvalSubject, lookupEffect, queryStyles,
     } = byId.get(tool.toolId) ?? {};
     if (
       !contract ||
@@ -463,6 +474,7 @@ function materialize(
           method: tool.method,
           path: tool.path,
           ...(maxResultChars !== undefined ? { maxResultChars } : {}),
+          ...(queryStyles ? { queryStyles } : {}),
           ...(outputAllowedFields ? { outputAllowedFields } : {}),
           ...(outputDeniedFields ? { outputDeniedFields } : {}),
           ...(outputDefaultFields ? { outputDefaultFields } : {}),

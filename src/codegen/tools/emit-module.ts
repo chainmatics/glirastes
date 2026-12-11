@@ -108,6 +108,7 @@ export function renderGeneratedModule(input: RenderGeneratedModuleInput): string
         ['entityLookup', entry?.entityLookup],
         ['approvalSubject', entry?.approvalSubject],
         ['lookupEffect', entry?.lookupEffect],
+        ['queryStyles', entry?.queryStyles],
       ] as Array<[string, unknown]>).filter((field) => field[1] !== undefined)
       : [];
     if (!contract) throw new Error(`Enabled tool ${tool.name} has no contract to bind.`);

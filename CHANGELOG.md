@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- OpenAPI `style: deepObject` query parameters: an object in the query of a GET, HEAD or DELETE tool was sent as `[object Object]`. A parameter with `style: deepObject` (explode true) is now carried from the OpenAPI document into `tool-contracts.json`, the generated module and the container artifact as `queryStyles`, and sent as `filter[branch_key_customer][eq]=1234`; a list of scalars inside it as `filter[status][in][]=open`, a list of objects as `filter[rows][0][id]=1`. The container artifact accepts such a parameter with an object schema or a `$ref`. Other structured styles are reported as `query-style-unsupported`. An object in the query without a declared style now refuses the call with `QuerySerializationError` (`glirastes/server`) instead of reaching the backend. `defineEndpointTool` and `endpointToolToTool` take `queryStyles` (`QueryParameterStyle`); `buildQueryString` takes the style map as optional second argument.
+
 ## [0.34.0] - 2026-12-11
 
 ### Added
