@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Workspace chat theme (opt-in): `glirastes/react/themes/workspace.css` draws an `unstyled` chat as an app workspace (stacked composer card, inline approvals, activity log, follow-ups, queue, chat list and assistant shell chrome). `workspaceChatPreset`, `workspaceShellPreset` and `workspaceVoicePreset` (`glirastes/react`) set the matching options. Colours, radius, font and icons come from documented `--chat-*` variables that fall back to shadcn tokens and built-in light and dark defaults; every rule only matches inside `[data-unstyled]`. `styles.css` and the `theme` presets do not change. See `docs/workspace-chat-theme.md`.
+- Workspace chat theme (opt-in): `glirastes/react/themes/workspace.css` draws an `unstyled` chat as an app workspace (stacked composer card, inline approvals, activity log, follow-ups, queue, chat list and assistant shell chrome). `workspaceChatPreset`, `workspaceShellPreset` and `workspaceVoicePreset` (`glirastes/react`) set the matching options. The look brings no brand colour: every colour is a documented `--chat-*` variable, neutral by default in light and dark, with base colours falling back to shadcn tokens; hover, tint, border and approval colours are mixed from `--chat-accent` and each stays overridable. Radius, font and icons are variables too; every rule only matches inside `[data-unstyled]`. `styles.css` and the `theme` presets do not change. See `docs/workspace-chat-theme.md`.
 
 ## [0.33.0] - 2026-12-02
 

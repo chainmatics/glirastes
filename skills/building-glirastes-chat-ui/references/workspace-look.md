@@ -16,13 +16,17 @@ import { workspaceChatPreset, workspaceShellPreset, workspaceVoicePreset } from 
 ```
 
 `workspaceChatPreset` sets `unstyled`; the stylesheet only matches inside
-`[data-unstyled]` roots. Colours come from `--chat-*` variables (`--chat-accent`,
-`--chat-accent-foreground`, `--chat-surface`, `--chat-text`, `--chat-border`,
-`--chat-radius`, `--chat-font`, `--chat-icon-*`, …); unset ones fall back to
-shadcn tokens in full colour values, then to built-in defaults. Set only what
-differs, on `:root` and `.dark`. Pass `--chat-accent-foreground` with
-`--chat-accent`; never point it back at a token that reads the accent. The
-shell needs no `classNames` or `renderButton`; keep the app's own only for
-its own components. Full variable list and migration: `docs/workspace-chat-theme.md` in the package.
+`[data-unstyled]` roots. The look brings form and behaviour, no brand colour:
+every colour is a `--chat-*` variable, and unset the chat is neutral (greys,
+near-black accent; near-white in dark). Unset base variables fall back to
+shadcn tokens in full colour values first. Usually set only `--chat-accent` and
+`--chat-accent-foreground` on `:root` and `.dark`; hover, tint, border and glow
+(`--chat-accent-hover`, `--chat-accent-tint`, `--chat-accent-border`, …) are
+mixed from the accent with color-mix() and stay overridable one by one, as are
+danger, warning, approval (`--chat-approval-*`, `--chat-approve*`), mention,
+recording bar, overlay and shadow variables. Never derive the accent text from
+the accent or point a variable back at one that reads it. The shell needs no
+`classNames` or `renderButton`; keep the app's own only for its own components.
+Full variable list and migration: `docs/workspace-chat-theme.md` in the package.
 
 The preset types are `WorkspaceChatPreset` and `WorkspaceShellPreset`.

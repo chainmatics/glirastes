@@ -161,6 +161,41 @@ describe('workspace theme stylesheet', () => {
     }
   });
 
+  it('holds no colour value outside the token rules', () => {
+    const isToken = (rule: Rule) => rule.selector === '[data-unstyled]' || rule.selector.startsWith(`${DARK} [data-unstyled]`);
+    let rest = code;
+    for (const rule of rules(code).filter(isToken)) rest = rest.replace(rule.body, '');
+    const literal = /(oklch|oklab|lch|lab|rgba?|hsla?|hwb|color-mix|color)\(|#[0-9a-f]{3,8}\b|:[^;{}]*\b(white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|violet)\b/gi;
+    expect([...rest.matchAll(literal)].map((match) => match[0])).toEqual([]);
+  });
+
+  it('keeps the built-in defaults neutral: grey surfaces and a grey accent', () => {
+    const graph = rules(code).filter((rule) => rule.selector === '[data-unstyled]' || rule.selector.startsWith(`${DARK} [data-unstyled]`));
+    expect(graph).toHaveLength(2);
+    for (const rule of graph) {
+      for (const match of rule.body.matchAll(/(--_chat-[\w-]+)\s*:([^;]*)/g)) {
+        if (/danger|warning/.test(match[1])) continue;
+        for (const color of match[2].matchAll(/oklch\(([\d.]+) ([\d.]+)/g)) expect(Number(color[2]), match[1]).toBe(0);
+      }
+    }
+  });
+
+  it('lets an app set every colour on its own, and documents each public variable', () => {
+    const docs = readFileSync(resolve(process.cwd(), 'docs/workspace-chat-theme.md'), 'utf8');
+    const header = css.slice(0, css.indexOf('*/'));
+    for (const [name, reads] of tokenGraph()) {
+      const own = `--chat-${name.slice('--_chat-'.length)}`;
+      const derived = /^--_chat-(radius-|ease|aurora)/.test(name);
+      if (!derived) expect(reads.has(own), `${name} reads ${own} first`).toBe(true);
+    }
+    const publicNames = new Set([...code.matchAll(/var\((--chat-[\w-]+)/g)].map((match) => match[1]));
+    expect(publicNames.size).toBeGreaterThan(60);
+    for (const name of publicNames) {
+      expect(header, name).toContain(name.replace(/^--chat-icon-.*/, '--chat-icon-'));
+      expect(docs, name).toContain(name.replace(/^--chat-icon-.*/, '--chat-icon-'));
+    }
+  });
+
   it('does not change app tokens, pull assets or define global keyframe names', () => {
     expect(code).not.toMatch(/@apply|@import|@tailwind/);
     expect(code).not.toMatch(/(^|[;{\s])--(primary|primary-foreground|background|foreground|border|ring|radius)\s*:/m);

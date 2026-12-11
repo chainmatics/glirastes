@@ -9,39 +9,87 @@
    only matches inside a root that carries `data-unstyled`, so a styled chat
    and the rest of the page are not touched.
 
-   Colours, radius, font and icons come from the public `--chat-*` variables
-   below. Set them on `:root`, on `.dark`, or on the assistant / chat element.
-   Each falls back to the shadcn token of the same role (`--primary`,
-   `--background`, `--border`, …) and then to a built-in default, so an app
-   with shadcn tokens in full colour values (Tailwind v4, oklch/hex) needs no
-   setting at all. An app whose tokens are HSL triplets (`--primary: 222 47% 11%`,
+   Colours. The theme brings form, spacing and behaviour, not a brand. Every
+   colour comes from a public `--chat-*` variable below; no rule holds a colour
+   of its own. Set the variables on `:root`, on `.dark`, or on an ancestor of
+   the chat. A base variable falls back to the shadcn token of the same role
+   (`--primary`, `--background`, `--border`, …) and then to a neutral default
+   (greys and a near-black / near-white accent), one for light and one for
+   dark. An app whose shadcn tokens are HSL triplets (`--primary: 222 47% 11%`,
    Tailwind v3 shadcn) sets the `--chat-*` variables instead.
+
+   One accent is enough: hover, tint, border and glow colours are mixed from
+   `--chat-accent` with color-mix(). Each derived colour is a variable too, so
+   an app can set any of them alone. No default reads a variable that reads it
+   back, and `--chat-accent-foreground` never derives from the accent.
 
    Dark mode follows `.dark` or `[data-theme="dark"]` on an ancestor.
 
-   Public variables (all optional):
-     --chat-accent                 accent: send button, pills, plan, focus   (--primary)
-     --chat-accent-foreground      text on the accent                        (--primary-foreground)
+   Public variables (all optional). Base colours, default in brackets:
+     --chat-accent                 send button, pills, plan, focus           (--primary)
+     --chat-accent-foreground      text and icons on the accent              (--primary-foreground)
      --chat-surface                panel and composer background             (--background)
-     --chat-surface-muted          quiet areas: history column, code, rails  (--muted)
+     --chat-surface-muted          quiet areas: history column, rails        (--muted)
      --chat-card                   composer card, raised blocks              (--card)
      --chat-popover                menus and dropdowns                       (--popover)
      --chat-popover-foreground     text in menus                             (--popover-foreground)
      --chat-text                   body text                                 (--foreground)
      --chat-text-muted             secondary text, idle icons                (--muted-foreground)
-     --chat-text-subtle            hints and placeholders                    (mix of muted text and surface)
      --chat-border                 lines and dividers                        (--border)
      --chat-input                  composer and field outlines               (--input)
-     --chat-ring                   focus outline                             (--ring)
+     --chat-ring                   focus colour                              (--ring, then the accent)
      --chat-danger                 errors, destructive actions               (--destructive)
-     --chat-warning                warnings                                  (--warning)
+     --chat-danger-foreground      text on a danger button                   (--destructive-foreground)
+     --chat-warning                approvals and notices                     (--warning)
+     --chat-warning-foreground     text on a warning button                  (--warning-foreground)
      --chat-highlight              selected rows, hovered menu entries       (--accent)
      --chat-highlight-foreground   text on the highlight                     (--accent-foreground)
      --chat-secondary              secondary buttons                         (--secondary)
      --chat-secondary-foreground   text on secondary buttons                 (--secondary-foreground)
-     --chat-hover                  hover wash of ghost buttons and rows      (5 % of the text colour)
+     --chat-shadow-color           colour of all shadows and the overlay     (black)
      --chat-mention-command        `/` command pills                         (the accent)
-     --chat-mention-entity         `@` entity pills                          (teal)
+     --chat-mention-entity         `@` entity pills                          (--chat-text-muted)
+
+   Derived colours, each mixed from a base colour by default:
+     --chat-accent-hover           hovered accent buttons                    (accent 85 % into surface)
+     --chat-accent-tint-subtle     faint accent wash: banners                (accent 5 %)
+     --chat-accent-tint            assistant bubble, chips, active rows      (accent 10 %)
+     --chat-accent-tint-strong     hovered chips, recording mic              (accent 15 %)
+     --chat-accent-border          accent outlines                           (accent 20 %)
+     --chat-accent-border-strong   stronger accent outlines                  (accent 40 %)
+     --chat-accent-muted           accent text, dots, done steps             (accent 65 %)
+     --chat-accent-glow            glow of the running activity log          (accent 60 %)
+     --chat-shimmer                moving highlight on running labels        (the accent)
+     --chat-on-accent-tint         pills inside the user bubble              (accent foreground 20 %)
+     --chat-on-accent-border       their outline                             (accent foreground 30 %)
+     --chat-text-subtle            hints and placeholders                    (muted text 75 % into surface)
+     --chat-hover                  hover wash of ghost buttons and rows      (text 5 %, dark 6 %)
+     --chat-hover-strong           hover of small icon buttons               (text 10 %)
+     --chat-code-background        inline code                               (text 8 %)
+     --chat-surface-translucent    queue, history column, activity log       (surface-muted 50 %)
+     --chat-focus-border           border of a focused field                 (ring 60 %)
+     --chat-focus-ring             halo of a focused field                   (ring 15 %)
+     --chat-danger-tint            error banner, hovered delete              (danger 10 %)
+     --chat-danger-border          danger outlines                           (danger 30 %)
+     --chat-mention-command-tint, --chat-mention-command-border   (command 12 % / 30 %)
+     --chat-mention-entity-tint, --chat-mention-entity-border     (entity 12 % / 30 %)
+     --chat-approval-background    approval card, reminder, notice           (warning 8 % into surface)
+     --chat-approval-tint          card header and action row                (warning 10 %)
+     --chat-approval-border        approval outlines                         (warning 35 %)
+     --chat-approval-text          approval text                             (warning 45 % into text)
+     --chat-approval-text-muted    labels, reject button                     (warning 55 % into muted text)
+     --chat-approve                approve button                            (the warning colour)
+     --chat-approve-foreground     text on the approve button                (warning foreground)
+     --chat-approve-hover          hovered approve button                    (approve 85 % into text)
+     --chat-recording-background   recording bar                             (the surface)
+     --chat-recording-border       its outline                               (the border)
+     --chat-recording-wave         waveform and dots                         (muted text)
+     --chat-media-control          round button on an attachment preview     (dark grey, 70 %)
+     --chat-media-control-foreground   its icon                              (white)
+     --chat-overlay                backdrop of dialogs and the history drawer (shadow colour 40 %)
+     --chat-shadow-sm, --chat-shadow-md, --chat-shadow-lg   complete box-shadow values
+
+   Shape, type and icons:
      --chat-radius                 base radius; sm = -4px, md = -2px, lg = base, xl = +4px  (--radius)
      --chat-font                   font family                               (inherited from the page)
      --chat-font-mono              code font                                 (--font-mono)
@@ -56,31 +104,79 @@
 /* ---------------------------------------------------------------------------
    Tokens. Resolved on every unstyled root (panel, assistant shell, queue,
    dialogs, recording bar, bubble, toggle), so a variable set on any ancestor
-   or on the root itself is seen.
+   or on the root itself is seen. Only this block and the dark block below
+   hold colour values.
    --------------------------------------------------------------------------- */
 [data-unstyled] {
-  --_chat-accent: var(--chat-accent, var(--primary, oklch(0.49 0.2 274)));
-  --_chat-accent-foreground: var(--chat-accent-foreground, var(--primary-foreground, oklch(0.99 0 0)));
+  /* Base colours: neutral light defaults. */
+  --_chat-accent: var(--chat-accent, var(--primary, oklch(0.205 0 0)));
+  --_chat-accent-foreground: var(--chat-accent-foreground, var(--primary-foreground, oklch(0.985 0 0)));
   --_chat-surface: var(--chat-surface, var(--background, oklch(1 0 0)));
-  --_chat-surface-muted: var(--chat-surface-muted, var(--muted, oklch(0.965 0.004 270)));
+  --_chat-surface-muted: var(--chat-surface-muted, var(--muted, oklch(0.97 0 0)));
   --_chat-card: var(--chat-card, var(--card, oklch(1 0 0)));
   --_chat-popover: var(--chat-popover, var(--popover, oklch(1 0 0)));
-  --_chat-popover-foreground: var(--chat-popover-foreground, var(--popover-foreground, oklch(0.21 0.012 270)));
-  --_chat-text: var(--chat-text, var(--foreground, oklch(0.21 0.012 270)));
-  --_chat-text-muted: var(--chat-text-muted, var(--muted-foreground, oklch(0.5 0.012 270)));
-  --_chat-text-subtle: var(--chat-text-subtle, color-mix(in oklab, var(--_chat-text-muted) 75%, var(--_chat-surface)));
-  --_chat-border: var(--chat-border, var(--border, oklch(0.922 0.005 270)));
-  --_chat-input: var(--chat-input, var(--input, oklch(0.9 0.006 270)));
+  --_chat-popover-foreground: var(--chat-popover-foreground, var(--popover-foreground, oklch(0.145 0 0)));
+  --_chat-text: var(--chat-text, var(--foreground, oklch(0.145 0 0)));
+  --_chat-text-muted: var(--chat-text-muted, var(--muted-foreground, oklch(0.556 0 0)));
+  --_chat-border: var(--chat-border, var(--border, oklch(0.922 0 0)));
+  --_chat-input: var(--chat-input, var(--input, oklch(0.922 0 0)));
   --_chat-ring: var(--chat-ring, var(--ring, var(--_chat-accent)));
-  --_chat-danger: var(--chat-danger, var(--destructive, oklch(0.577 0.22 27)));
-  --_chat-warning: var(--chat-warning, var(--warning, oklch(0.75 0.15 75)));
-  --_chat-highlight: var(--chat-highlight, var(--accent, oklch(0.955 0.012 274)));
-  --_chat-highlight-foreground: var(--chat-highlight-foreground, var(--accent-foreground, oklch(0.3 0.1 274)));
-  --_chat-secondary: var(--chat-secondary, var(--secondary, oklch(0.965 0.004 270)));
-  --_chat-secondary-foreground: var(--chat-secondary-foreground, var(--secondary-foreground, oklch(0.27 0.012 270)));
-  --_chat-hover: var(--chat-hover, color-mix(in oklab, var(--_chat-text) 5%, transparent));
+  --_chat-danger: var(--chat-danger, var(--destructive, oklch(0.577 0.245 27.3)));
+  --_chat-danger-foreground: var(--chat-danger-foreground, var(--destructive-foreground, oklch(0.985 0 0)));
+  --_chat-warning: var(--chat-warning, var(--warning, oklch(0.555 0.163 49)));
+  --_chat-warning-foreground: var(--chat-warning-foreground, var(--warning-foreground, oklch(0.985 0 0)));
+  --_chat-highlight: var(--chat-highlight, var(--accent, oklch(0.97 0 0)));
+  --_chat-highlight-foreground: var(--chat-highlight-foreground, var(--accent-foreground, oklch(0.205 0 0)));
+  --_chat-secondary: var(--chat-secondary, var(--secondary, oklch(0.97 0 0)));
+  --_chat-secondary-foreground: var(--chat-secondary-foreground, var(--secondary-foreground, oklch(0.205 0 0)));
+  --_chat-shadow-color: var(--chat-shadow-color, oklch(0 0 0));
   --_chat-mention-command: var(--chat-mention-command, var(--_chat-accent));
-  --_chat-mention-entity: var(--chat-mention-entity, oklch(0.52 0.1 200));
+  --_chat-mention-entity: var(--chat-mention-entity, var(--_chat-text-muted));
+  --_chat-media-control: var(--chat-media-control, oklch(0.2 0 0 / 0.7));
+  --_chat-media-control-foreground: var(--chat-media-control-foreground, oklch(1 0 0));
+
+  /* Derived colours: mixed from the base colours above, each one overridable. */
+  --_chat-accent-hover: var(--chat-accent-hover, color-mix(in oklab, var(--_chat-accent) 85%, var(--_chat-surface)));
+  --_chat-accent-tint-subtle: var(--chat-accent-tint-subtle, color-mix(in oklab, var(--_chat-accent) 5%, transparent));
+  --_chat-accent-tint: var(--chat-accent-tint, color-mix(in oklab, var(--_chat-accent) 10%, transparent));
+  --_chat-accent-tint-strong: var(--chat-accent-tint-strong, color-mix(in oklab, var(--_chat-accent) 15%, transparent));
+  --_chat-accent-border: var(--chat-accent-border, color-mix(in oklab, var(--_chat-accent) 20%, transparent));
+  --_chat-accent-border-strong: var(--chat-accent-border-strong, color-mix(in oklab, var(--_chat-accent) 40%, transparent));
+  --_chat-accent-muted: var(--chat-accent-muted, color-mix(in oklab, var(--_chat-accent) 65%, transparent));
+  --_chat-accent-glow: var(--chat-accent-glow, color-mix(in oklab, var(--_chat-accent) 60%, transparent));
+  --_chat-shimmer: var(--chat-shimmer, var(--_chat-accent));
+  --_chat-on-accent-tint: var(--chat-on-accent-tint, color-mix(in oklab, var(--_chat-accent-foreground) 20%, transparent));
+  --_chat-on-accent-border: var(--chat-on-accent-border, color-mix(in oklab, var(--_chat-accent-foreground) 30%, transparent));
+  --_chat-text-subtle: var(--chat-text-subtle, color-mix(in oklab, var(--_chat-text-muted) 75%, var(--_chat-surface)));
+  --_chat-hover: var(--chat-hover, color-mix(in oklab, var(--_chat-text) 5%, transparent));
+  --_chat-hover-strong: var(--chat-hover-strong, color-mix(in oklab, var(--_chat-text) 10%, transparent));
+  --_chat-code-background: var(--chat-code-background, color-mix(in oklab, var(--_chat-text) 8%, transparent));
+  --_chat-surface-translucent: var(--chat-surface-translucent, color-mix(in oklab, var(--_chat-surface-muted) 50%, transparent));
+  --_chat-focus-border: var(--chat-focus-border, color-mix(in oklab, var(--_chat-ring) 60%, transparent));
+  --_chat-focus-ring: var(--chat-focus-ring, color-mix(in oklab, var(--_chat-ring) 15%, transparent));
+  --_chat-danger-tint: var(--chat-danger-tint, color-mix(in oklab, var(--_chat-danger) 10%, transparent));
+  --_chat-danger-border: var(--chat-danger-border, color-mix(in oklab, var(--_chat-danger) 30%, transparent));
+  --_chat-mention-command-tint: var(--chat-mention-command-tint, color-mix(in oklab, var(--_chat-mention-command) 12%, transparent));
+  --_chat-mention-command-border: var(--chat-mention-command-border, color-mix(in oklab, var(--_chat-mention-command) 30%, transparent));
+  --_chat-mention-entity-tint: var(--chat-mention-entity-tint, color-mix(in oklab, var(--_chat-mention-entity) 12%, transparent));
+  --_chat-mention-entity-border: var(--chat-mention-entity-border, color-mix(in oklab, var(--_chat-mention-entity) 30%, transparent));
+  --_chat-approval-background: var(--chat-approval-background, color-mix(in oklab, var(--_chat-warning) 8%, var(--_chat-surface)));
+  --_chat-approval-tint: var(--chat-approval-tint, color-mix(in oklab, var(--_chat-warning) 10%, transparent));
+  --_chat-approval-border: var(--chat-approval-border, color-mix(in oklab, var(--_chat-warning) 35%, transparent));
+  --_chat-approval-text: var(--chat-approval-text, color-mix(in oklab, var(--_chat-warning) 45%, var(--_chat-text)));
+  --_chat-approval-text-muted: var(--chat-approval-text-muted, color-mix(in oklab, var(--_chat-warning) 55%, var(--_chat-text-muted)));
+  --_chat-approve: var(--chat-approve, var(--_chat-warning));
+  --_chat-approve-foreground: var(--chat-approve-foreground, var(--_chat-warning-foreground));
+  --_chat-approve-hover: var(--chat-approve-hover, color-mix(in oklab, var(--_chat-approve) 85%, var(--_chat-text)));
+  --_chat-recording-background: var(--chat-recording-background, var(--_chat-surface));
+  --_chat-recording-border: var(--chat-recording-border, var(--_chat-border));
+  --_chat-recording-wave: var(--chat-recording-wave, var(--_chat-text-muted));
+  --_chat-overlay: var(--chat-overlay, color-mix(in oklab, var(--_chat-shadow-color) 40%, transparent));
+  --_chat-shadow-sm: var(--chat-shadow-sm, 0 1px 2px color-mix(in oklab, var(--_chat-shadow-color) 6%, transparent));
+  --_chat-shadow-md: var(--chat-shadow-md, 0 8px 24px -4px color-mix(in oklab, var(--_chat-shadow-color) 12%, transparent), 0 2px 6px -2px color-mix(in oklab, var(--_chat-shadow-color) 6%, transparent));
+  --_chat-shadow-lg: var(--chat-shadow-lg, 0 16px 40px -8px color-mix(in oklab, var(--_chat-shadow-color) 18%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--_chat-shadow-color) 8%, transparent));
+
+  /* Shape and type. */
   --_chat-radius: var(--chat-radius, var(--radius, 0.5rem));
   --_chat-radius-sm: calc(var(--_chat-radius) - 4px);
   --_chat-radius-md: calc(var(--_chat-radius) - 2px);
@@ -88,8 +184,6 @@
   --_chat-radius-xl: calc(var(--_chat-radius) + 4px);
   --_chat-font-mono: var(--chat-font-mono, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace));
   --_chat-ease: cubic-bezier(0.2, 0, 0, 1);
-  --_chat-shadow-md: 0 4px 12px -2px color-mix(in oklab, var(--_chat-text) 8%, transparent), 0 2px 4px -2px color-mix(in oklab, var(--_chat-text) 5%, transparent);
-  --_chat-shadow-lg: 0 16px 40px -8px color-mix(in oklab, var(--_chat-text) 16%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--_chat-text) 8%, transparent);
   /* Own glyphs, 24 × 24, stroke 2. */
   --_chat-icon-plus: var(--chat-icon-plus, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"));
   --_chat-icon-send: var(--chat-icon-send, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E"));
@@ -101,30 +195,32 @@
   /* Unset --chat-font is invalid here, so the font is inherited from the page. */
   font-family: var(--chat-font);
 }
-/* Dark: only the built-in defaults change; app tokens keep their own dark values. */
+/* Dark: only the built-in defaults change; app tokens keep their own dark values.
+   The derived colours above follow, because they read the base colours. */
 :is(.dark, [data-theme="dark"]) [data-unstyled],
 [data-unstyled]:is(.dark, [data-theme="dark"]) {
-  --_chat-accent: var(--chat-accent, var(--primary, oklch(0.7 0.15 274)));
-  --_chat-accent-foreground: var(--chat-accent-foreground, var(--primary-foreground, oklch(0.16 0.02 274)));
-  --_chat-surface: var(--chat-surface, var(--background, oklch(0.175 0.006 270)));
-  --_chat-surface-muted: var(--chat-surface-muted, var(--muted, oklch(0.235 0.007 270)));
-  --_chat-card: var(--chat-card, var(--card, oklch(0.205 0.007 270)));
-  --_chat-popover: var(--chat-popover, var(--popover, oklch(0.225 0.008 270)));
-  --_chat-popover-foreground: var(--chat-popover-foreground, var(--popover-foreground, oklch(0.94 0.004 270)));
-  --_chat-text: var(--chat-text, var(--foreground, oklch(0.94 0.004 270)));
-  --_chat-text-muted: var(--chat-text-muted, var(--muted-foreground, oklch(0.68 0.01 270)));
-  --_chat-border: var(--chat-border, var(--border, oklch(1 0 0 / 0.09)));
-  --_chat-input: var(--chat-input, var(--input, oklch(1 0 0 / 0.13)));
-  --_chat-danger: var(--chat-danger, var(--destructive, oklch(0.65 0.2 25)));
-  --_chat-warning: var(--chat-warning, var(--warning, oklch(0.8 0.14 80)));
-  --_chat-highlight: var(--chat-highlight, var(--accent, oklch(0.27 0.02 274)));
-  --_chat-highlight-foreground: var(--chat-highlight-foreground, var(--accent-foreground, oklch(0.9 0.04 274)));
-  --_chat-secondary: var(--chat-secondary, var(--secondary, oklch(0.235 0.007 270)));
-  --_chat-secondary-foreground: var(--chat-secondary-foreground, var(--secondary-foreground, oklch(0.94 0.004 270)));
+  --_chat-accent: var(--chat-accent, var(--primary, oklch(0.922 0 0)));
+  --_chat-accent-foreground: var(--chat-accent-foreground, var(--primary-foreground, oklch(0.205 0 0)));
+  --_chat-surface: var(--chat-surface, var(--background, oklch(0.145 0 0)));
+  --_chat-surface-muted: var(--chat-surface-muted, var(--muted, oklch(0.269 0 0)));
+  --_chat-card: var(--chat-card, var(--card, oklch(0.205 0 0)));
+  --_chat-popover: var(--chat-popover, var(--popover, oklch(0.205 0 0)));
+  --_chat-popover-foreground: var(--chat-popover-foreground, var(--popover-foreground, oklch(0.985 0 0)));
+  --_chat-text: var(--chat-text, var(--foreground, oklch(0.985 0 0)));
+  --_chat-text-muted: var(--chat-text-muted, var(--muted-foreground, oklch(0.708 0 0)));
+  --_chat-border: var(--chat-border, var(--border, oklch(1 0 0 / 0.1)));
+  --_chat-input: var(--chat-input, var(--input, oklch(1 0 0 / 0.15)));
+  --_chat-danger: var(--chat-danger, var(--destructive, oklch(0.704 0.191 22.2)));
+  --_chat-danger-foreground: var(--chat-danger-foreground, var(--destructive-foreground, oklch(0.145 0 0)));
+  --_chat-warning: var(--chat-warning, var(--warning, oklch(0.769 0.188 70.1)));
+  --_chat-warning-foreground: var(--chat-warning-foreground, var(--warning-foreground, oklch(0.205 0 0)));
+  --_chat-highlight: var(--chat-highlight, var(--accent, oklch(0.269 0 0)));
+  --_chat-highlight-foreground: var(--chat-highlight-foreground, var(--accent-foreground, oklch(0.985 0 0)));
+  --_chat-secondary: var(--chat-secondary, var(--secondary, oklch(0.269 0 0)));
+  --_chat-secondary-foreground: var(--chat-secondary-foreground, var(--secondary-foreground, oklch(0.985 0 0)));
   --_chat-hover: var(--chat-hover, color-mix(in oklab, var(--_chat-text) 6%, transparent));
-  --_chat-mention-entity: var(--chat-mention-entity, oklch(0.78 0.1 200));
-  --_chat-shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.35), 0 2px 4px -2px oklch(0 0 0 / 0.25);
-  --_chat-shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.5), 0 4px 12px -4px oklch(0 0 0 / 0.3);
+  --_chat-shadow-md: var(--chat-shadow-md, 0 8px 24px -4px color-mix(in oklab, var(--_chat-shadow-color) 35%, transparent), 0 2px 6px -2px color-mix(in oklab, var(--_chat-shadow-color) 20%, transparent));
+  --_chat-shadow-lg: var(--chat-shadow-lg, 0 16px 40px -8px color-mix(in oklab, var(--_chat-shadow-color) 50%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--_chat-shadow-color) 30%, transparent));
 }
 
 /* ---------------------------------------------------------------------------
@@ -296,7 +392,7 @@
   transition: background-color 100ms var(--_chat-ease);
 }
 [data-component="assistant-bubble"]:where([data-unstyled], [data-unstyled] *):hover {
-  background: color-mix(in oklch, var(--_chat-accent), var(--_chat-text) 12%);
+  background: var(--_chat-accent-hover);
 }
 [data-component="assistant-bubble"]:where([data-unstyled], [data-unstyled] *) svg {
   width: 1.25rem;
@@ -338,12 +434,8 @@
   padding: 0.5rem 0.875rem;
   border-radius: 0.5rem;
   font-size: 0.8125rem;
-  color: oklch(0.45 0.08 70);
-  background: oklch(0.96 0.04 85);
-}
-:is(.dark, [data-theme="dark"]) [data-component="approval-reminder"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.85 0.08 85);
-  background: oklch(0.25 0.04 85 / 0.4);
+  color: var(--_chat-approval-text);
+  background: var(--_chat-approval-background);
 }
 
 /* --- Approval Card --- */
@@ -351,43 +443,30 @@
 [data-component="bulk-approval-card"]:where([data-unstyled], [data-unstyled] *) {
   border-radius: 0.75rem;
   overflow: hidden;
-  background: linear-gradient(to bottom, oklch(0.97 0.03 85), oklch(0.95 0.02 85 / 0.5));
-  border: 1px solid oklch(0.85 0.06 85 / 0.8);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.05);
+  background: var(--_chat-approval-background);
+  border: 1px solid var(--_chat-approval-border);
+  box-shadow: var(--_chat-shadow-sm);
   margin: 0 1rem 0.75rem 1rem;
 }
 [data-component="approval-card"]:first-of-type:where([data-unstyled], [data-unstyled] *),
 [data-component="bulk-approval-card"]:first-of-type:where([data-unstyled], [data-unstyled] *) {
   margin-top: 0.75rem;
 }
-:is(.dark, [data-theme="dark"]) [data-component="approval-card"]:where([data-unstyled], [data-unstyled] *),
-:is(.dark, [data-theme="dark"]) [data-component="bulk-approval-card"]:where([data-unstyled], [data-unstyled] *) {
-  background: linear-gradient(to bottom, oklch(0.25 0.04 85 / 0.4), oklch(0.22 0.03 85 / 0.2));
-  border-color: oklch(0.35 0.05 85 / 0.6);
-}
 
 [data-component="approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="header"],
 [data-component="bulk-approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="header"] {
   padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid oklch(0.85 0.06 85 / 0.6);
-  background: oklch(0.92 0.04 85 / 0.3);
+  border-bottom: 1px solid var(--_chat-approval-border);
+  background: var(--_chat-approval-tint);
   display: flex;
   align-items: center;
   gap: 0.625rem;
-}
-:is(.dark, [data-theme="dark"]) [data-component="approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="header"],
-:is(.dark, [data-theme="dark"]) [data-component="bulk-approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="header"] {
-  border-bottom-color: oklch(0.35 0.05 85 / 0.4);
-  background: oklch(0.22 0.03 85 / 0.2);
 }
 
 [data-element="description"]:where([data-unstyled], [data-unstyled] *) {
   font-size: 0.875rem;
   font-weight: 600;
-  color: oklch(0.3 0.06 85);
-}
-:is(.dark, [data-theme="dark"]) [data-element="description"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.92 0.02 85);
+  color: var(--_chat-approval-text);
 }
 
 [data-element="details"]:where([data-unstyled], [data-unstyled] *) {
@@ -405,42 +484,30 @@
 }
 
 [data-element="detail-label"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.55 0.06 85 / 0.8);
+  color: var(--_chat-approval-text-muted);
   flex-shrink: 0;
-}
-:is(.dark, [data-theme="dark"]) [data-element="detail-label"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.7 0.05 85 / 0.8);
 }
 
 [data-element="detail-value"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.3 0.06 85);
+  color: var(--_chat-approval-text);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-:is(.dark, [data-theme="dark"]) [data-element="detail-value"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.92 0.02 85);
 }
 
 [data-element="detail-bullet"]:where([data-unstyled], [data-unstyled] *) {
   width: 0.25rem;
   height: 0.25rem;
   border-radius: 9999px;
-  background: oklch(0.65 0.1 85 / 0.6);
+  background: var(--_chat-approval-border);
   flex-shrink: 0;
-}
-:is(.dark, [data-theme="dark"]) [data-element="detail-bullet"]:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(0.65 0.1 85 / 0.4);
 }
 
 [data-element="detail-overflow"]:where([data-unstyled], [data-unstyled] *) {
   font-size: 0.75rem;
-  color: oklch(0.55 0.06 85 / 0.8);
+  color: var(--_chat-approval-text-muted);
   padding-left: 0.75rem;
-}
-:is(.dark, [data-theme="dark"]) [data-element="detail-overflow"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.7 0.05 85 / 0.8);
 }
 
 [data-component="approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="actions"],
@@ -448,13 +515,8 @@
   padding: 0.625rem 0.875rem;
   display: flex;
   gap: 0.5rem;
-  background: oklch(0.92 0.04 85 / 0.2);
-  border-top: 1px solid oklch(0.85 0.06 85 / 0.4);
-}
-:is(.dark, [data-theme="dark"]) [data-component="approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="actions"],
-:is(.dark, [data-theme="dark"]) [data-component="bulk-approval-card"]:where([data-unstyled], [data-unstyled] *) [data-element="actions"] {
-  background: oklch(0.22 0.03 85 / 0.1);
-  border-top-color: oklch(0.35 0.05 85 / 0.3);
+  background: var(--_chat-approval-tint);
+  border-top: 1px solid var(--_chat-approval-border);
 }
 
 [data-action="approve"]:where([data-unstyled], [data-unstyled] *) {
@@ -462,17 +524,17 @@
   padding: 0 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
-  background: oklch(0.55 0.12 85);
-  color: white;
+  background: var(--_chat-approve);
+  color: var(--_chat-approve-foreground);
   border: none;
   border-radius: 0.375rem;
   cursor: pointer;
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.05);
+  box-shadow: var(--_chat-shadow-sm);
   transition: background 150ms, box-shadow 150ms;
 }
 [data-action="approve"]:hover:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(0.48 0.12 85);
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.1);
+  background: var(--_chat-approve-hover);
+  box-shadow: var(--_chat-shadow-sm);
 }
 [data-action="approve"]:disabled:where([data-unstyled], [data-unstyled] *) {
   opacity: 0.5;
@@ -485,20 +547,14 @@
   font-size: 0.75rem;
   font-weight: 500;
   background: transparent;
-  color: oklch(0.45 0.08 85);
+  color: var(--_chat-approval-text-muted);
   border: none;
   border-radius: 0.375rem;
   cursor: pointer;
   transition: background 150ms;
 }
 [data-action="reject"]:hover:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(0.85 0.06 85 / 0.5);
-}
-:is(.dark, [data-theme="dark"]) [data-action="reject"]:where([data-unstyled], [data-unstyled] *) {
-  color: oklch(0.75 0.05 85);
-}
-:is(.dark, [data-theme="dark"]) [data-action="reject"]:hover:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(0.35 0.05 85 / 0.3);
+  background: var(--_chat-approval-tint);
 }
 [data-action="reject"]:disabled:where([data-unstyled], [data-unstyled] *) {
   opacity: 0.5;
@@ -514,10 +570,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: oklch(0.85 0.06 85 / 0.6);
-}
-:is(.dark, [data-theme="dark"]) [data-element="tool-icon"]:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(0.35 0.05 85 / 0.4);
+  background: var(--_chat-approval-border);
 }
 /* The SDK renders the icon slot empty; an empty box reads as a broken image. */
 [data-element="tool-icon"]:empty:where([data-unstyled], [data-unstyled] *) {
@@ -569,8 +622,8 @@
   padding: 0.25rem;
   background: var(--_chat-popover);
   color: var(--_chat-popover-foreground);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
-  outline: 1px solid oklch(from var(--_chat-text) l c h / 0.1);
+  box-shadow: var(--_chat-shadow-md);
+  outline: 1px solid var(--_chat-border);
 }
 [data-component="session-switcher"]:where([data-unstyled], [data-unstyled] *) [data-element="new-session"] {
   display: flex;
@@ -609,7 +662,7 @@
   background: var(--_chat-highlight);
 }
 [data-component="session-switcher"]:where([data-unstyled], [data-unstyled] *) [data-element="session-row"][data-active] {
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
+  background: var(--_chat-accent-tint);
 }
 [data-component="session-switcher"]:where([data-unstyled], [data-unstyled] *) [data-element="row-main"] {
   flex: 1 1 0%;
@@ -647,7 +700,7 @@
   color: var(--_chat-text);
 }
 [data-component="session-switcher"]:where([data-unstyled], [data-unstyled] *) [data-element="row-delete"]:hover {
-  background: oklch(from var(--_chat-danger) l c h / 0.1);
+  background: var(--_chat-danger-tint);
   color: var(--_chat-danger);
 }
 
@@ -660,7 +713,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgb(0 0 0 / 0.4);
+  background: var(--_chat-overlay);
 }
 [data-component="confirm-dialog"]:where([data-unstyled], [data-unstyled] *) {
   width: min(24rem, 100%);
@@ -668,7 +721,7 @@
   padding: 1.25rem;
   background: var(--_chat-popover);
   color: var(--_chat-popover-foreground);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+  box-shadow: var(--_chat-shadow-lg);
 }
 [data-component="confirm-dialog"]:where([data-unstyled], [data-unstyled] *) [data-element="title"] {
   font-size: 1rem;
@@ -707,7 +760,7 @@
 }
 [data-component="confirm-dialog"]:where([data-unstyled], [data-unstyled] *) [data-element="confirm"][data-destructive] {
   background: var(--_chat-danger);
-  color: white;
+  color: var(--_chat-danger-foreground);
 }
 [data-component="confirm-dialog"]:where([data-unstyled], [data-unstyled] *) [data-element="confirm"]:hover {
   opacity: 0.9;
@@ -732,14 +785,14 @@
   border-radius: 0.5rem;
   padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.2);
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
+  border: 1px solid var(--_chat-accent-border);
+  background: var(--_chat-accent-tint);
   color: var(--_chat-accent);
   cursor: pointer;
   transition: background 150ms, opacity 300ms;
 }
 [data-component="suggestion-chip"]:hover:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(from var(--_chat-accent) l c h / 0.15);
+  background: var(--_chat-accent-tint-strong);
 }
 [data-component="suggestion-chip"]:disabled:where([data-unstyled], [data-unstyled] *) {
   opacity: 0.5;
@@ -777,14 +830,14 @@
 
 /* Pill colors: `/` commands in the primary violet, `@` entities in teal. */
 [data-component="mention-chip"]:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(from var(--_chat-mention-entity) l c h / 0.12);
+  background: var(--_chat-mention-entity-tint);
   color: var(--_chat-mention-entity);
-  border-color: oklch(from var(--_chat-mention-entity) l c h / 0.3);
+  border-color: var(--_chat-mention-entity-border);
 }
 [data-component="mention-chip"][data-mention-kind="command"]:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(from var(--_chat-mention-command) l c h / 0.12);
+  background: var(--_chat-mention-command-tint);
   color: var(--_chat-mention-command);
-  border-color: oklch(from var(--_chat-mention-command) l c h / 0.3);
+  border-color: var(--_chat-mention-command-border);
 }
 [data-component="mention-chip"]:where([data-unstyled], [data-unstyled] *) [data-action="open"] {
   display: inline-flex;
@@ -801,7 +854,7 @@
   cursor: pointer;
 }
 [data-component="mention-chip"][data-interactive="true"]:hover:where([data-unstyled], [data-unstyled] *) {
-  background: oklch(from var(--_chat-mention-entity) l c h / 0.2);
+  background: var(--_chat-mention-entity-border);
 }
 [data-component="mention-chip"]:where([data-unstyled], [data-unstyled] *) [data-action="open"]:focus-visible {
   outline: 2px solid var(--_chat-ring);
@@ -849,10 +902,7 @@
 }
 [data-component="mention-chip"]:where([data-unstyled], [data-unstyled] *) [data-action="remove"]:hover {
   opacity: 1;
-  background: oklch(0 0 0 / 0.1);
-}
-:is(.dark, [data-theme="dark"]) [data-component="mention-chip"]:where([data-unstyled], [data-unstyled] *) [data-action="remove"]:hover {
-  background: oklch(1 0 0 / 0.1);
+  background: var(--_chat-hover-strong);
 }
 
 [data-component="mention-chip-list"]:where([data-unstyled], [data-unstyled] *) {
@@ -879,13 +929,10 @@
   border-radius: 0.75rem;
   border: 1px solid var(--_chat-border);
   background: var(--_chat-popover);
-  box-shadow: 0 8px 24px oklch(0 0 0 / 0.12), 0 2px 6px oklch(0 0 0 / 0.06);
+  box-shadow: var(--_chat-shadow-md);
   z-index: 50;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-:is(.dark, [data-theme="dark"]) [data-component="mention-dropdown"]:where([data-unstyled], [data-unstyled] *) {
-  box-shadow: 0 8px 24px oklch(0 0 0 / 0.35), 0 2px 6px oklch(0 0 0 / 0.2);
 }
 [data-component="mention-dropdown"][data-state="searching"]:where([data-unstyled], [data-unstyled] *) {
   opacity: 0.6;
@@ -941,7 +988,7 @@
 
 /* Icon box */
 [data-component="mention-dropdown-item"]:where([data-unstyled], [data-unstyled] *) [data-element="icon-box"] {
-  background: oklch(from var(--_chat-mention-entity) l c h / 0.14);
+  background: var(--_chat-mention-entity-tint);
   color: var(--_chat-mention-entity);
   display: flex;
   align-items: center;
@@ -994,7 +1041,7 @@
 }
 
 [data-component="mention-dropdown-item"][data-mention-prefix="/"]:where([data-unstyled], [data-unstyled] *) [data-element="icon-box"] {
-  background: oklch(from var(--_chat-mention-command) l c h / 0.14);
+  background: var(--_chat-mention-command-tint);
   color: var(--_chat-mention-command);
 }
 
@@ -1096,9 +1143,9 @@
   display: inline-block;
   margin-left: 0.25rem;
   padding: 0 0.375rem;
-  border: 1px solid oklch(from var(--_chat-mention-entity) l c h / 0.3);
+  border: 1px solid var(--_chat-mention-entity-border);
   border-radius: var(--_chat-radius-sm);
-  background: oklch(from var(--_chat-mention-entity) l c h / 0.12);
+  background: var(--_chat-mention-entity-tint);
   color: var(--_chat-mention-entity);
 }
 [data-component="command-arguments"]:where([data-unstyled], [data-unstyled] *) select[data-placeholder="true"] {
@@ -1155,7 +1202,7 @@
   background: var(--_chat-surface);
   border: 1px solid var(--_chat-border);
   border-radius: var(--_chat-radius-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--_chat-shadow-md);
 }
 [data-component="command-arguments"]:where([data-unstyled], [data-unstyled] *) [data-element="options"] [role="option"] {
   padding: 0.375rem 0.5rem;
@@ -1187,7 +1234,7 @@
 [data-component="command-arguments"]:where([data-unstyled], [data-unstyled] *) [data-action="run"] {
   background: var(--_chat-accent);
   border: 1px solid var(--_chat-accent);
-  color: #ffffff;
+  color: var(--_chat-accent-foreground);
 }
 [data-component="command-arguments"]:where([data-unstyled], [data-unstyled] *) [data-action="cancel"] {
   background: transparent;
@@ -1216,7 +1263,7 @@
   font-weight: 500;
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="ui-action-handoff"]:hover {
-  background: color-mix(in oklab, var(--_chat-secondary) 80%, transparent);
+  background: var(--_chat-hover);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="ui-action-handoff"]:focus-visible {
   outline: 2px solid var(--_chat-ring);
@@ -1233,14 +1280,10 @@
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  background: oklch(from var(--_chat-danger) l c h / 0.15);
+  background: var(--_chat-danger-tint);
   color: var(--_chat-danger);
-  border: 1px solid oklch(from var(--_chat-danger) l c h / 0.3);
-  box-shadow: 0 1px 3px oklch(0 0 0 / 0.05);
-}
-:is(.dark, [data-theme="dark"]) [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="error-banner"] > * {
-  background: oklch(from var(--_chat-danger) l c h / 0.2);
-  border-color: oklch(from var(--_chat-danger) l c h / 0.4);
+  border: 1px solid var(--_chat-danger-border);
+  box-shadow: var(--_chat-shadow-sm);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="empty-state"] {
   padding: 0.5rem 1rem;
@@ -1299,21 +1342,21 @@
 }
 [data-component="message-bubble"][data-role="assistant"]:where([data-unstyled], [data-unstyled] *) {
   align-self: flex-start;
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.15);
+  background: var(--_chat-accent-tint);
+  border: 1px solid var(--_chat-accent-border);
 }
 
 /* Mention chips inside user bubbles — override colors for contrast */
 [data-component="message-bubble"][data-role="user"]:where([data-unstyled], [data-unstyled] *) [data-component="mention-chip"] {
-  background: oklch(from var(--_chat-accent-foreground) l c h / 0.2) !important;
+  background: var(--_chat-on-accent-tint) !important;
   color: var(--_chat-accent-foreground) !important;
-  border-color: oklch(from var(--_chat-accent-foreground) l c h / 0.3) !important;
+  border-color: var(--_chat-on-accent-border) !important;
 }
 
 /* --- Typing Indicator (SDK) --- */
 [data-component="typing-indicator"]:where([data-unstyled], [data-unstyled] *) {
   align-self: flex-start;
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
+  background: var(--_chat-accent-tint);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
   margin: 0 1rem 0.75rem 1rem;
@@ -1325,7 +1368,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
-  background: oklch(from var(--_chat-accent) l c h / 0.6);
+  background: var(--_chat-accent-muted);
   animation: glirastes-ws-bounce 1s infinite;
 }
 [data-component="typing-indicator"]:where([data-unstyled], [data-unstyled] *) [data-element="dot"]:nth-child(1) {
@@ -1407,7 +1450,7 @@
   background: var(--_chat-border);
 }
 [data-component="plan-checklist"]:where([data-unstyled], [data-unstyled] *) [data-element="plan-item"][data-status="completed"]:not(:last-child)::after {
-  background: linear-gradient(var(--_chat-accent), oklch(from var(--_chat-accent) l c h / 0.25));
+  background: linear-gradient(var(--_chat-accent), var(--_chat-accent-border));
   transform-origin: top;
   animation: glirastes-ws-rail-fill 0.5s ease-out both;
 }
@@ -1431,24 +1474,25 @@
 [data-component="activity-log"]:where([data-unstyled], [data-unstyled] *) {
   position: relative;
   border-radius: 0.5rem;
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.15);
-  background: oklch(from var(--_chat-surface) l c h / 0.55);
+  border: 1px solid var(--_chat-accent-border);
+  background: var(--_chat-surface-translucent);
   font-size: 0.8125rem;
 }
 /* While the turn runs, a slow aurora wanders around the border. */
 [data-component="activity-log"][data-state="running"]:where([data-unstyled], [data-unstyled] *) {
   border-color: transparent;
   background:
+    
     linear-gradient(var(--_chat-surface), var(--_chat-surface)) padding-box,
     conic-gradient(
       from var(--_chat-aurora-angle),
-      oklch(from var(--_chat-accent) l c h / 0.15) 0deg,
-      oklch(from var(--_chat-accent) 0.7 0.2 h) 70deg,
-      oklch(from var(--_chat-accent) 0.75 0.17 calc(h + 60)) 130deg,
-      oklch(from var(--_chat-accent) l c h / 0.15) 200deg,
-      oklch(from var(--_chat-accent) l c h / 0.15) 360deg
+      var(--_chat-accent-tint-strong) 0deg,
+      var(--_chat-accent) 70deg,
+      var(--_chat-accent-muted) 130deg,
+      var(--_chat-accent-tint-strong) 200deg,
+      var(--_chat-accent-tint-strong) 360deg
     ) border-box;
-  box-shadow: 0 0 18px -8px oklch(from var(--_chat-accent) 0.6 0.2 h / 0.7);
+  box-shadow: 0 0 18px -8px var(--_chat-accent-glow);
   animation: glirastes-ws-aurora 3.2s linear infinite;
 }
 [data-component="activity-log"]:where([data-unstyled], [data-unstyled] *) [data-element="activity-summary"] {
@@ -1518,14 +1562,9 @@
   padding: 0.375rem 0.5rem;
   border-radius: 0.375rem;
   font-size: 0.75rem;
-  color: oklch(0.45 0.12 70);
-  background: oklch(0.96 0.05 85);
-  border: 1px solid oklch(0.85 0.09 80);
-}
-:is(.dark, [data-theme="dark"]) [data-component="activity-log"]:where([data-unstyled], [data-unstyled] *) [data-element="activity-notice"] {
-  color: oklch(0.88 0.1 85);
-  background: oklch(0.32 0.06 70 / 0.5);
-  border-color: oklch(0.6 0.1 75 / 0.35);
+  color: var(--_chat-approval-text);
+  background: var(--_chat-approval-background);
+  border: 1px solid var(--_chat-approval-border);
 }
 
 /* Text shimmer on whatever is running right now, as in agent CLIs. */
@@ -1536,7 +1575,7 @@
     100deg,
     var(--_chat-text-muted) 0%,
     var(--_chat-text-muted) 40%,
-    oklch(from var(--_chat-accent) 0.72 0.2 h) 50%,
+    var(--_chat-shimmer) 50%,
     var(--_chat-text-muted) 60%,
     var(--_chat-text-muted) 100%
   );
@@ -1545,18 +1584,6 @@
   background-clip: text;
   color: transparent;
   animation: glirastes-ws-text-shimmer 1.8s linear infinite;
-}
-:is(.dark, [data-theme="dark"]) [data-component="activity-log"][data-state="running"]:where([data-unstyled], [data-unstyled] *) [data-element="activity-summary"] [data-element="label"],
-:is(.dark, [data-theme="dark"]) [data-component="activity-log"]:where([data-unstyled], [data-unstyled] *) [data-element="activity-step"][data-status="running"] [data-element="label"],
-:is(.dark, [data-theme="dark"]) [data-component="plan-checklist"]:where([data-unstyled], [data-unstyled] *) [data-element="plan-item"]:has([data-icon="spinner"]) [data-element="label"] {
-  background-image: linear-gradient(
-    100deg,
-    var(--_chat-text-muted) 0%,
-    var(--_chat-text-muted) 40%,
-    oklch(0.97 0.03 268) 50%,
-    var(--_chat-text-muted) 60%,
-    var(--_chat-text-muted) 100%
-  );
 }
 
 @keyframes glirastes-ws-text-shimmer {
@@ -1594,8 +1621,8 @@
   margin: 0.5rem 1rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.2);
-  background: oklch(from var(--_chat-accent) l c h / 0.05);
+  border: 1px solid var(--_chat-accent-border);
+  background: var(--_chat-accent-tint-subtle);
   font-size: 0.875rem;
 }
 [data-component="truncation-banner"]:where([data-unstyled], [data-unstyled] *) [data-element="message"] {
@@ -1632,8 +1659,8 @@
 /* --- Pipeline Timeline (SDK, collapsible + scrollable) --- */
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) {
   padding: 0.75rem;
-  border-bottom: 1px solid oklch(from var(--_chat-accent) l c h / 0.2);
-  background: oklch(from var(--_chat-accent) l c h / 0.05);
+  border-bottom: 1px solid var(--_chat-accent-border);
+  background: var(--_chat-accent-tint-subtle);
   max-height: 33cqh;
   display: flex;
   flex-direction: column;
@@ -1663,7 +1690,7 @@
   height: 0;
   border-left: 0.25rem solid transparent;
   border-right: 0.25rem solid transparent;
-  border-top: 0.3rem solid oklch(from var(--_chat-accent) l c h / 0.6);
+  border-top: 0.3rem solid var(--_chat-accent-muted);
   transition: transform 0.2s ease;
 }
 [data-component="pipeline-timeline"][data-collapsed="true"]:where([data-unstyled], [data-unstyled] *) [data-element="chevron"] {
@@ -1678,15 +1705,15 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: oklch(from var(--_chat-accent) l c h / 0.15);
-  color: oklch(from var(--_chat-accent) l c h / 0.8);
+  background: var(--_chat-accent-tint-strong);
+  color: var(--_chat-accent-muted);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="header"] strong {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: oklch(from var(--_chat-accent) l c h / 0.8);
+  color: var(--_chat-accent-muted);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="status"] {
   font-size: 0.6875rem;
@@ -1728,12 +1755,8 @@
   border: 1px solid var(--_chat-border);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="step"][data-status="approval-pending"] {
-  background: oklch(0.95 0.02 85);
-  border-color: oklch(0.6 0.15 85 / 0.3);
-}
-:is(.dark, [data-theme="dark"]) [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="step"][data-status="approval-pending"] {
-  background: oklch(0.2 0.02 85);
-  border-color: oklch(0.6 0.15 85 / 0.3);
+  background: var(--_chat-approval-background);
+  border-color: var(--_chat-approval-border);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="step"]::before {
   content: '';
@@ -1741,8 +1764,8 @@
   height: 1rem;
   flex-shrink: 0;
   border-radius: 9999px;
-  background: oklch(from var(--_chat-accent) l c h / 0.15);
-  border: 2px solid oklch(from var(--_chat-accent) l c h / 0.4);
+  background: var(--_chat-accent-tint-strong);
+  border: 2px solid var(--_chat-accent-border-strong);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="step"][data-status="completed"]::before {
   content: '✓';
@@ -1751,13 +1774,13 @@
   justify-content: center;
   font-size: 0.625rem;
   font-weight: 700;
-  color: white;
-  background: oklch(from var(--_chat-accent) l c h / 0.7);
-  border-color: oklch(from var(--_chat-accent) l c h / 0.7);
+  color: var(--_chat-accent-foreground);
+  background: var(--_chat-accent-muted);
+  border-color: var(--_chat-accent-muted);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="step"][data-status="approval-pending"]::before {
   background: transparent;
-  border-color: oklch(0.6 0.15 85);
+  border-color: var(--_chat-approve);
 }
 [data-component="pipeline-timeline"]:where([data-unstyled], [data-unstyled] *) [data-element="title"] {
   display: none;
@@ -1780,7 +1803,7 @@
   padding: 0.5rem;
   font-size: 0.75rem;
   color: var(--_chat-text-muted);
-  background: oklch(from var(--_chat-surface-muted) l c h / 0.1);
+  background: var(--_chat-hover);
   border-radius: 0.25rem;
 }
 
@@ -1805,13 +1828,13 @@
   border: 1px solid var(--_chat-input);
   border-radius: 1.25rem;
   background: var(--_chat-card);
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  box-shadow: var(--_chat-shadow-sm);
   cursor: text;
   transition: border-color 150ms, box-shadow 150ms;
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="mention-input"] > form:not([data-component="command-arguments"]):focus-within {
-  border-color: oklch(from var(--_chat-ring) l c h / 0.6);
-  box-shadow: 0 0 0 3px oklch(from var(--_chat-ring) l c h / 0.15);
+  border-color: var(--_chat-focus-border);
+  box-shadow: 0 0 0 3px var(--_chat-focus-ring);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="mention-input"] [data-component="rich-mention-input"] {
   position: relative;
@@ -1865,10 +1888,10 @@
   padding: 0.25rem 0.5rem 0.5rem;
   border-top-width: 0;
   border-radius: 0 0 1.25rem 1.25rem;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  box-shadow: var(--_chat-shadow-sm);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) form[data-component="chat-input"]:has(> [data-component="composer-toolbar"][data-layout="stacked"]):focus-within > :is(textarea, [data-component="composer-toolbar"]) {
-  border-color: oklch(from var(--_chat-ring) l c h / 0.6);
+  border-color: var(--_chat-focus-border);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) form[data-component="chat-input"]:has(> [data-component="composer-toolbar"][data-layout="stacked"]) > [data-component="composer-hint"] {
   margin-top: 0.5rem;
@@ -1938,7 +1961,7 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--_chat-text-muted);
+  color: var(--_chat-recording-wave);
 }
 
 /* Toolbar buttons: 36px ghost icon buttons; text labels stay the accessible name (font-size 0). */
@@ -1993,11 +2016,11 @@
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-toolbar"] [data-action="send"]::before { mask-image: var(--_chat-icon-send); }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-toolbar"] [data-action="stop"]::before { mask-image: var(--_chat-icon-stop); }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="voice-input-addon"]:is([data-state="recording"], [data-state="transcribing"]) {
-  background: oklch(from var(--_chat-accent) l c h / 0.15);
+  background: var(--_chat-accent-tint-strong);
   color: var(--_chat-accent);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="voice-input-addon"][data-state="failed"] {
-  background: oklch(from var(--_chat-danger) l c h / 0.1);
+  background: var(--_chat-danger-tint);
   color: var(--_chat-danger);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="voice-input-addon"][data-state="connecting"] {
@@ -2015,7 +2038,7 @@
   color: var(--_chat-accent-foreground);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-toolbar"] [data-action="send"]:hover:not(:disabled) {
-  background: oklch(from var(--_chat-accent) calc(l - 0.05) c h);
+  background: var(--_chat-accent-hover);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-toolbar"] [data-action="send"]:disabled {
   background: var(--_chat-surface-muted);
@@ -2059,11 +2082,8 @@
   border-radius: var(--_chat-radius-lg);
   background: var(--_chat-popover);
   color: var(--_chat-popover-foreground);
-  box-shadow: 0 8px 24px oklch(0 0 0 / 0.12), 0 2px 6px oklch(0 0 0 / 0.06);
+  box-shadow: var(--_chat-shadow-md);
   overscroll-behavior: contain;
-}
-:is(.dark, [data-theme="dark"]) [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-plus-menu"] [data-element="plus-menu"] {
-  box-shadow: 0 8px 24px oklch(0 0 0 / 0.35), 0 2px 6px oklch(0 0 0 / 0.2);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="composer-plus-menu"] [data-element="plus-menu-section"] {
   display: flex;
@@ -2192,9 +2212,9 @@
   gap: 0.5rem;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.2);
+  border: 1px solid var(--_chat-accent-border);
   border-radius: 0.5rem;
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
+  background: var(--_chat-accent-tint);
   color: var(--_chat-accent);
   text-align: left;
   cursor: pointer;
@@ -2210,7 +2230,7 @@
   font-size: 0.8125rem;
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) :is([data-component="chat-starters"] [data-element="starter"], [data-component="clarification-chips"] [data-element="option"]):hover:not(:disabled) {
-  background: oklch(from var(--_chat-accent) l c h / 0.15);
+  background: var(--_chat-accent-tint-strong);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) :is([data-component="chat-starters"] [data-element="starter"], [data-component="clarification-chips"] [data-element="option"]):focus-visible {
   outline: 2px solid var(--_chat-ring);
@@ -2251,7 +2271,7 @@
   transition: background-color 150ms, color 150ms;
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="message-footer"] [data-element="footer-actions"] button:hover {
-  background: oklch(from var(--_chat-text) l c h / 0.06);
+  background: var(--_chat-hover);
   color: var(--_chat-text);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="message-footer"] :is(button, a):focus-visible {
@@ -2335,7 +2355,7 @@
   gap: 0.375rem;
   margin-top: 0.25rem;
   padding-top: 0.5rem;
-  border-top: 1px solid oklch(from var(--_chat-accent) l c h / 0.15);
+  border-top: 1px solid var(--_chat-accent-border);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="message-footer"] [data-element="follow-ups-heading"] {
   margin: 0;
@@ -2359,7 +2379,7 @@
   transition: background-color 150ms, border-color 150ms;
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="message-footer"] [data-action="follow-up"]:hover:not(:disabled) {
-  border-color: oklch(from var(--_chat-accent) l c h / 0.4);
+  border-color: var(--_chat-accent-border-strong);
   background: var(--_chat-highlight);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="message-footer"] [data-action="follow-up"]:disabled {
@@ -2374,7 +2394,7 @@
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-action="continue-after-stop"] {
   padding: 0.375rem 0.75rem;
-  border: 1px solid oklch(from var(--_chat-accent) l c h / 0.4);
+  border: 1px solid var(--_chat-accent-border-strong);
   border-radius: 0.5rem;
   background: var(--_chat-surface);
   color: var(--_chat-accent);
@@ -2466,7 +2486,7 @@
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="markdown"] code {
   padding: 0.0625rem 0.25rem;
   border-radius: 0.25rem;
-  background: oklch(from var(--_chat-text) l c h / 0.08);
+  background: var(--_chat-code-background);
   font-family: var(--_chat-font-mono);
   font-size: 0.85em;
 }
@@ -2526,7 +2546,7 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--_chat-border);
   border-radius: var(--_chat-radius-lg);
-  background: oklch(from var(--_chat-surface-muted) l c h / 0.5);
+  background: var(--_chat-surface-translucent);
   color: var(--_chat-text);
   font-size: 0.8125rem;
 }
@@ -2545,7 +2565,7 @@
   margin-bottom: 0.375rem;
   padding: 0.25rem 0.25rem 0.25rem 0.5rem;
   border-radius: var(--_chat-radius-md);
-  background: oklch(from var(--_chat-accent) l c h / 0.1);
+  background: var(--_chat-accent-tint);
   color: var(--_chat-accent);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] [data-element="items"] {
@@ -2608,8 +2628,8 @@
 }
 /* Same focus as the composer card. */
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] [data-element="edit"] textarea:focus {
-  border-color: oklch(from var(--_chat-ring) l c h / 0.6);
-  box-shadow: 0 0 0 3px oklch(from var(--_chat-ring) l c h / 0.15);
+  border-color: var(--_chat-focus-border);
+  box-shadow: 0 0 0 3px var(--_chat-focus-ring);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] button {
   height: 1.5rem;
@@ -2632,12 +2652,12 @@
   color: var(--_chat-accent-foreground);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] :is([data-action="send-now"], [data-action="save"], [data-action="resume"]):hover:not(:disabled) {
-  background: oklch(from var(--_chat-accent) calc(l - 0.05) c h);
+  background: var(--_chat-accent-hover);
   color: var(--_chat-accent-foreground);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] [data-action="remove"]:hover {
-  border-color: oklch(from var(--_chat-danger) l c h / 0.3);
-  background: oklch(from var(--_chat-danger) l c h / 0.1);
+  border-color: var(--_chat-danger-border);
+  background: var(--_chat-danger-tint);
   color: var(--_chat-danger);
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="chat-queue"] button:disabled {
@@ -2662,11 +2682,11 @@
   gap: 0.5rem;
   padding: 0.75rem;
   border-right: 1px solid var(--_chat-border);
-  background: oklch(from var(--_chat-surface-muted) l c h / 0.5);
+  background: var(--_chat-surface-translucent);
 }
 [data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="history"][data-drawer] {
   background: var(--_chat-surface);
-  box-shadow: 0 16px 40px -12px oklch(0 0 0 / 0.35);
+  box-shadow: var(--_chat-shadow-lg);
   animation: glirastes-ws-history-in 150ms ease-out;
 }
 [data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="history-title"] {
@@ -2675,7 +2695,7 @@
   font-weight: 600;
 }
 [data-component="assistant-shell"]:where([data-unstyled], [data-unstyled] *) [data-element="history-backdrop"] {
-  background: rgb(0 0 0 / 0.3);
+  background: var(--_chat-overlay);
 }
 @keyframes glirastes-ws-history-in {
   from { transform: translateX(-100%); }
@@ -2777,13 +2797,9 @@
   padding: 0.5rem 0.75rem;
   min-height: 2.75rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--_chat-border);
-  background: var(--_chat-surface);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-}
-:is(.dark, [data-theme="dark"]) [data-component="recording-bar"]:where([data-unstyled], [data-unstyled] *) {
-  border-color: oklch(from var(--_chat-border) l c h / 0.3);
-  background: oklch(from var(--_chat-surface) calc(l - 0.02) c h);
+  border: 1px solid var(--_chat-recording-border);
+  background: var(--_chat-recording-background);
+  box-shadow: var(--_chat-shadow-sm);
 }
 
 [data-component="recording-bar"]:where([data-unstyled], [data-unstyled] *) [data-part="cancel"] {
@@ -2793,7 +2809,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  border: 1px solid oklch(from var(--_chat-danger) l c h / 0.3);
+  border: 1px solid var(--_chat-danger-border);
   background: transparent;
   color: var(--_chat-danger);
   cursor: pointer;
@@ -2801,7 +2817,7 @@
   flex-shrink: 0;
 }
 [data-component="recording-bar"]:where([data-unstyled], [data-unstyled] *) [data-part="cancel"]:hover {
-  background: oklch(from var(--_chat-danger) l c h / 0.1);
+  background: var(--_chat-danger-tint);
   border-color: var(--_chat-danger);
 }
 
@@ -2811,6 +2827,7 @@
   height: 2rem;
   display: flex;
   align-items: center;
+  color: var(--_chat-recording-wave);
 }
 
 [data-component="recording-bar"]:where([data-unstyled], [data-unstyled] *) [data-part="loading-dots"] {
@@ -2836,8 +2853,8 @@
   letter-spacing: 0.05em;
 }
 [data-component="recording-bar"]:where([data-unstyled], [data-unstyled] *) [data-part="stop"]:hover {
-  background: oklch(from var(--_chat-accent) calc(l - 0.05) c h);
-  border-color: oklch(from var(--_chat-accent) calc(l - 0.05) c h);
+  background: var(--_chat-accent-hover);
+  border-color: var(--_chat-accent-hover);
 }
 
 @keyframes glirastes-ws-bounce {
@@ -2861,7 +2878,7 @@
 [data-assistant-main][hidden] { display: none; }
 /* Detached assistant window: glirastes positions the handles inline; touch gets larger ones. */
 [data-component="assistant-shell"][data-floating-gesture]:where([data-unstyled], [data-unstyled] *) { transition: none; will-change: transform, width, height; }
-[data-component="assistant-shell"][data-floating-gesture='move']:where([data-unstyled], [data-unstyled] *) { box-shadow: 0 16px 40px -12px color-mix(in oklch, var(--_chat-text) 35%, transparent); }
+[data-component="assistant-shell"][data-floating-gesture='move']:where([data-unstyled], [data-unstyled] *) { box-shadow: var(--_chat-shadow-lg); }
 @media (pointer: coarse) {
   [data-component="assistant-shell-window-handle"]:is([data-resize-edge='n'], [data-resize-edge='s']):where([data-unstyled], [data-unstyled] *) { height: 16px !important; }
   [data-component="assistant-shell-window-handle"]:is([data-resize-edge='e'], [data-resize-edge='w']):where([data-unstyled], [data-unstyled] *) { width: 16px !important; }
@@ -2885,7 +2902,7 @@
 [data-component="assistant-shell-resize"]:where([data-unstyled], [data-unstyled] *)::before {
   width: 12px; height: 20px; border-radius: 999px;
   border: 1px solid var(--_chat-border); background: var(--_chat-surface-muted);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--_chat-shadow-sm);
 }
 [data-component="assistant-shell-resize"]:where([data-unstyled], [data-unstyled] *)::after {
   width: 9px; height: 12px;
@@ -2939,8 +2956,8 @@
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: rgb(17 24 39 / 0.7);
-  color: #fff;
+  background: var(--_chat-media-control);
+  color: var(--_chat-media-control-foreground);
   font: inherit;
   font-size: 0.875rem;
   line-height: 1;
@@ -2958,7 +2975,7 @@
 }
 [data-component="ai-chat-panel"]:where([data-unstyled], [data-unstyled] *) [data-component="mention-input"] [data-component="rich-mention-input"][data-drag-over="true"] {
   border-color: var(--_chat-accent);
-  box-shadow: 0 0 0 3px oklch(from var(--_chat-accent) l c h / 0.25);
+  box-shadow: 0 0 0 3px var(--_chat-focus-ring);
 }
 [data-element="message-attachments"]:where([data-unstyled], [data-unstyled] *) {
   display: flex;
