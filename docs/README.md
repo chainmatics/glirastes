@@ -11,6 +11,7 @@ unreleased changes; check their source version against your installed SDK.
 - [Interactions, navigation and commands](https://glirastes.io/docs/interactions)
 - [Deployment](https://glirastes.io/docs/deployment) and [support matrix](https://glirastes.io/docs/support)
 - [Chat views](chat-views.md) (optional): the model composes views in the chat from the app's components
+- [Workspace chat theme](workspace-chat-theme.md) (optional): the app-workspace chat look for `unstyled` chats, with `--chat-*` variables and presets
 - [Local speech recognition](local-stt.md) (experimental): `glirastes/server/stt-local` transcribes recordings in the Node process
 
 The [repository's Markdown guides](https://github.com/chainmatics/glirastes/tree/main/docs)

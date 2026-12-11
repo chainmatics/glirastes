@@ -1,0 +1,25 @@
+{
+  "id": "workspace-chat-theme",
+  "kind": "optional",
+  "summary": "The SDK ships a second, opt-in chat look for unstyled chats: glirastes/react/themes/workspace.css with workspaceChatPreset, workspaceShellPreset and workspaceVoicePreset. An app that copied a workspace chat stylesheet can replace the copy with one import.",
+  "howTo": "Import 'glirastes/react/themes/workspace.css' once, spread workspaceChatPreset into AiChatProvider or VercelAiChat (it sets unstyled), workspaceShellPreset into AssistantWorkspace and workspaceVoicePreset into the voice config. Set only --chat-* variables (accent, surface, text, border, radius, font, icons) for your colours; shadcn tokens in full colour values are read as fallback. Then delete the copied chat rules (approval cards, composer, plan, pills, history, shell chrome and --chat-icon masks) and the shell classNames and renderButton that only reproduced this look. The default styles.css and existing themes do not change.",
+  "skill": "building-glirastes-chat-ui",
+  "affectedWhen": {
+    "patterns": [
+      "--chat-icon-(plus|send|paperclip)",
+      "data-component=.{0,3}approval-card[^\\n]*\\{"
+    ],
+    "files": ["style"]
+  },
+  "adoptedWhen": {
+    "patterns": ["glirastes/react/themes/workspace\\.css"],
+    "files": ["code", "style"]
+  },
+  "surface": [
+    "glirastes/react#WorkspaceChatPreset.*",
+    "glirastes/react#WorkspaceShellPreset",
+    "glirastes/react#workspaceChatPreset",
+    "glirastes/react#workspaceShellPreset",
+    "glirastes/react#workspaceVoicePreset"
+  ]
+}
