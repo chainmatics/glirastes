@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-11
+
 ### Added
 
 - Workspace chat theme (opt-in): `glirastes/react/themes/workspace.css` draws an `unstyled` chat as an app workspace (stacked composer card, inline approvals, activity log, follow-ups, queue, chat list and assistant shell chrome). `workspaceChatPreset`, `workspaceShellPreset` and `workspaceVoicePreset` (`glirastes/react`) set the matching options. The look brings no brand colour: every colour is a documented `--chat-*` variable, neutral by default in light and dark, with base colours falling back to shadcn tokens; hover, tint, border and approval colours are mixed from `--chat-accent` and each stays overridable. Radius, font and icons are variables too; every rule only matches inside `[data-unstyled]`. `styles.css` and the `theme` presets do not change. See `docs/workspace-chat-theme.md`.
@@ -1450,6 +1452,7 @@ No code changes — patch-level docs release.
 [0.24.2]: https://github.com/chainmatics/glirastes/compare/v0.24.1...v0.24.2
 [0.32.0]: https://github.com/chainmatics/glirastes/compare/v0.31.0...v0.32.0
 [0.33.0]: https://github.com/chainmatics/glirastes/compare/v0.32.1...v0.33.0
+[0.34.0]: https://github.com/chainmatics/glirastes/compare/v0.33.0...v0.34.0
 [0.32.1]: https://github.com/chainmatics/glirastes/compare/v0.32.0...v0.32.1
 [0.31.0]: https://github.com/chainmatics/glirastes/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/chainmatics/glirastes/compare/v0.30.0...v0.30.1
